@@ -372,8 +372,8 @@ ex:sma-observatory a prov:Organization ;
 #
 #  Q3 — Lemmas produced from a given observational dataset:
 #    SELECT ?lemma ?activity WHERE {
-#      ?activity prov:used ex:alma-2013-1-00857 ;
-#                prov:generated ?lemma . }
+#      ?activity prov:used ex:alma-2013-1-00857 .
+#      ?lemma prov:wasGeneratedBy ?activity . }
 #
 #  Q4 — Verdict distribution of the corpus slice:
 #    SELECT ?verdict (COUNT(?l) AS ?count) WHERE {
