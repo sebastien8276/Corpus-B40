@@ -1,0 +1,390 @@
+# =============================================================================
+#  Corpus B40 — a slice of a personal physics knowledge base, as an RDF graph
+#  Demonstrator built for the SIB / SPHN "Semantic Web Developer" application.
+#  Author: Sébastien Bouillet
+#
+#  What this file demonstrates, using only real, verifiable data from the corpus:
+#    - a DCAT catalog describing the corpus as a dataset (findability, reusability)
+#    - PROV-O provenance: every lemma is a prov:Entity produced by a dated
+#      prov:Activity that used named observational datasets
+#    - falsifiable predictions modelled as first-class resources, each linked
+#      to the "judge" (future measurement) that can confirm or break it
+#    - a controlled vocabulary (SKOS) for verdicts
+#
+#  How to load and query it (Python >= 3.9):
+#      pip install rdflib
+#      python -c "from rdflib import Graph; g=Graph(); g.parse('corpus-b40.ttl'); print(len(g), 'triples')"
+#  SPARQL endpoint: load into Apache Jena Fuseki or QLever, then query.
+#  SHACL: the complete shape graph is provided as a companion file
+#  ("corpus-b40-shacl.ttl") and can be run with pySHACL; a sample constraint
+#  is kept at the bottom of this file for quick reading.
+# =============================================================================
+
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dcat:    <http://www.w3.org/ns/dcat#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix ex:      <https://constantecosmologique.fr/corpus/> .
+
+# =============================================================================
+# 1. Agent — the author
+# =============================================================================
+
+ex:sebastien-bouillet a prov:Person ;
+    rdfs:label "Sébastien Bouillet" ;
+    rdfs:comment "Author of the corpus; software engineer, Basel area"@en .
+
+# =============================================================================
+# 2. DCAT catalog — the corpus as a findable dataset
+# =============================================================================
+
+ex:corpus-catalog a dcat:Catalog ;
+    dcterms:title "Corpus B40 — the vacuum of Planck at the meV condensate"@en ;
+    dcterms:creator ex:sebastien-bouillet ;
+    dcterms:modified "2026-12-11"^^xsd:date ;
+    dcat:dataset ex:corpus-b40 .
+
+ex:corpus-b40 a dcat:Dataset , prov:Entity ;
+    dcterms:title "Corpus B40"@en ;
+    dcterms:description "A versioned, falsifiable cosmology knowledge base: a chain of identities linking the cosmological constant to a predicted 2.24787 meV boson, with pre-registered predictions and dated verification passes."@en ;
+    dcterms:creator ex:sebastien-bouillet ;
+    dcterms:modified "2026-12-11"^^xsd:date ;
+    dcat:keyword "cosmology" , "cosmological constant" , "dark energy" , "falsifiability" , "pre-registration" ;
+    dcat:distribution ex:zenodo-article , ex:zenodo-synthese , ex:zenodo-mesures , ex:zenodo-note ;
+    prov:wasAttributedTo ex:sebastien-bouillet .
+
+ex:zenodo-article a dcat:Distribution ;
+    dcterms:title "Corpus B40 — main article: Planck's theorem, a falsifiable cosmology"@en ;
+    dcat:accessURL <https://doi.org/10.5281/zenodo.23949407> ;
+    dcat:format "application/pdf" ;
+    rdfs:comment "Concept DOI of the main article record; every version remains individually citable."@en .
+
+ex:zenodo-synthese a dcat:Distribution ;
+    dcterms:title "Corpus B40 — global synthesis article"@en ;
+    dcat:accessURL <https://doi.org/10.5281/zenodo.25191308> ;
+    dcat:format "application/pdf" .
+
+ex:zenodo-mesures a dcat:Distribution ;
+    dcterms:title "Corpus B40 — measurements record"@en ;
+    dcat:accessURL <https://doi.org/10.5281/zenodo.24057270> ;
+    dcat:format "application/pdf" .
+
+ex:zenodo-note a dcat:Distribution ;
+    dcterms:title "Corpus B40 — working note"@en ;
+    dcat:accessURL <https://doi.org/10.5281/zenodo.24607128> ;
+    dcat:format "application/pdf" .
+
+# =============================================================================
+# 3. The canon — key measured/derived quantities
+# =============================================================================
+
+ex:canon-B a prov:Entity ;
+    rdfs:label "Canon B (Planck 2018 entries)"@en ;
+    ex:cosmologicalConstantPerM2 "1.1056e-52"^^xsd:double ;
+    ex:vacuumGrainMeV "2.24787"^^xsd:decimal ;
+    ex:entropyS "140.476691"^^xsd:decimal ;
+    ex:chainFormula "Λ = 8πGm⁴c/ħ³" ;
+    rdfs:comment "Chain Λ → x → S → m → ν closes at machine zero in both directions (lemma L216)."@en .
+
+# =============================================================================
+# 4. The four pre-registered addresses (falsifiable spectral predictions)
+# =============================================================================
+
+ex:address-boson a ex:Address ;
+    rdfs:label "Vacuum boson address"@en ;
+    ex:frequencyGHz "543.5324"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    skos:prefLabel "ν = 543.5324 GHz ± 5 MHz" ;
+    prov:wasDerivedFrom ex:canon-B .
+
+ex:address-phi a ex:Address ;
+    rdfs:label "Gold address (φ)"@en ;
+    ex:frequencyGHz "542.4285"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    skos:prefLabel "ν_φ = 542.428 GHz, falsifiable at ± 5 MHz — one measurement, three verdicts" ;
+    prov:wasDerivedFrom ex:canon-B .
+
+ex:address-fermion a ex:Address ;
+    rdfs:label "Dark grain address (H-C6)"@en ;
+    ex:frequencyGHz "426.293"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    rdfs:comment "Fermionic hypothesis H-C6: a sterile grain, never thermalised; predicted line 426.293 GHz, ALMA bands 6-7."@en ;
+    prov:wasDerivedFrom ex:canon-B .
+
+ex:address-octave a ex:Address ;
+    rdfs:label "Octave of the boson"@en ;
+    ex:frequencyGHz "271.7662"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    rdfs:comment "Half-frequency octave; tested against the ALMA CND cube in pass L815."@en ;
+    prov:wasDerivedFrom ex:canon-B .
+
+# =============================================================================
+# 5. Controlled vocabulary — verdicts (SKOS)
+# =============================================================================
+
+ex:verdict-scheme a skos:ConceptScheme ;
+    rdfs:label "Corpus verdict vocabulary"@en .
+
+ex:verdict-identity a skos:Concept ; skos:inScheme ex:verdict-scheme ;
+    skos:prefLabel "identity confirmed at machine zero"@en .
+ex:verdict-refuted a skos:Concept ; skos:inScheme ex:verdict-scheme ;
+    skos:prefLabel "refuted"@en .
+ex:verdict-credited a skos:Concept ; skos:inScheme ex:verdict-scheme ;
+    skos:prefLabel "credited conjecture (awaiting judge)"@en .
+ex:verdict-no-detection a skos:Concept ; skos:inScheme ex:verdict-scheme ;
+    skos:prefLabel "dated silence — no detection at current sensitivity"@en .
+
+# =============================================================================
+# 6. Lemmas — entities with provenance (a representative slice)
+# =============================================================================
+
+ex:lemma-L7 a prov:Entity ;
+    rdfs:label "L7 — placebo rule"@en ;
+    rdfs:comment "Every claimed coincidence must be tested against placebos; a value-blind battery rejects arbitrary fits."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet .
+
+ex:lemma-L7bis a prov:Entity ;
+    rdfs:label "L7 bis — inverted symmetry rule"@en ;
+    rdfs:comment "Every test is re-run on the mirror side; the inverse is never presumed, it is recomputed."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet .
+
+ex:lemma-L113 a prov:Entity ;
+    rdfs:label "L113 — the vacuum of dark matter"@en ;
+    ex:darkGrainMeV "1.76301"^^xsd:decimal ;
+    ex:xDM "1.0928e-122"^^xsd:double ;
+    ex:addresses ex:address-fermion ;
+    rdfs:comment "Dark grain m_DM = m·(Ω_c/Ω_Λ)^(1/4); Λ-free chain closes at machine zero; mirror reading rejected at −61.9 %."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-closure-2026-10 .
+
+ex:lemma-L216 a prov:Entity ;
+    rdfs:label "L216 — the chain is bijective in both directions"@en ;
+    rdfs:comment "Round-trips Λ→x→S→m→ν and back close at 1 ± 0e-15: the chain transmits, it does not select."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-10-30 .
+
+ex:lemma-L815 a prov:Entity ;
+    rdfs:label "L815 — octave test on the ALMA CND cube"@en ;
+    rdfs:comment "Full recomputation on 2013.1.00857.S (ACA 7 m, spw20, 270.5696–272.435 GHz): the bright complex is HNC J=3-2 at 271.981142 GHz; the octave at 271.766 GHz is silent; 5σ compact-source sensitivity ≈ 0.32 Jy/beam. Four earlier numerical errors were identified and replaced."@en ;
+    ex:verdict ex:verdict-no-detection ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-12-11 ;
+    ex:addresses ex:address-octave ;
+    prov:wasDerivedFrom ex:alma-2013-1-00857 .
+
+ex:lemma-L816 a prov:Entity ;
+    rdfs:label "L816 — two-gravity dislocation of the canon"@en ;
+    rdfs:comment "Credited at ≤ 0.34σ: the A/B canon gap is the two-gravities dislocation δ_g; prediction δ_g = −0.78 % (chain A) / −0.885 % (PR3), inside the registered window [−1.05 % ; −0.55 %]. Placebos rejected, mirror bijective."@en ;
+    ex:verdict ex:verdict-credited ;
+    ex:predictionDeltaG "-0.78"^^xsd:decimal ;
+    ex:judge ex:judge-euclid-dr1 ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-12-11-soir .
+
+ex:lemma-L817 a prov:Entity ;
+    rdfs:label "L817 — post-measurement synthesis rule"@en ;
+    rdfs:comment "Whenever a judge returns a verdict, whatever it is, a single synthesis article must be produced: the measured result, its provenance and method, the correct working notes, and the L816 pass. The rule is written before the verdict, like the bet before the measurement."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-12-11-soir .
+
+ex:lemma-L110 a prov:Entity ;
+    rdfs:label "L110 — the absolute gold address"@en ;
+    ex:addresses ex:address-phi ;
+    rdfs:comment "ν_φ = 542.428 GHz, falsifiable at ± 5 MHz: one measurement, three verdicts (confirmation, refutation, or displacement to a registered rival)."@en ;
+    ex:verdict ex:verdict-credited ;
+    ex:judge ex:judge-haloscope ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-closure-2026-10 .
+
+ex:lemma-L112 a prov:Entity ;
+    rdfs:label "L112 — integral re-verification: the vacuum fixes the end"@en ;
+    rdfs:comment "18 identities and 12 mirror inversions close at machine zero (code artefacts I13/V5 corrected — bugs, not identities); the φ bet reproduced at 2e-9; addresses re-pinned at 15 digits; the only non-derived scalar of the chain is x = Λ·l_P²."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-closure-2026-10 .
+
+ex:lemma-L114 a prov:Entity ;
+    rdfs:label "L114 — external re-verification of the corpus"@en ;
+    rdfs:comment "Independent recomputation from CODATA inputs only, reusing no value from the corpus: 7 identities at machine zero on both chains, 3 mirrors, placebos rejected, critical references verified (δ_g = −0.80 % ± 0.25 %, arXiv:2609.40176)."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-10-26 .
+
+ex:lemma-L124 a prov:Entity ;
+    rdfs:label "L124 — the other tenants"@en ;
+    rdfs:comment "Alternative tenants tested from CODATA alone: the QCD axion REFUSED as tenant at the minimum (structural rejection, identical placebos, symmetric mirror); black-dimension axion labelled H-C5 (arXiv:2404.15414); dark photon refused. The haloscope becomes a nature discriminator: one measurement, four verdicts."@en ;
+    ex:verdict ex:verdict-refuted ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-10-26 .
+
+ex:lemma-L217 a prov:Entity ;
+    rdfs:label "L217 — the two rivals, pre-registered before measurement"@en ;
+    rdfs:comment "Two closed-form fits found in the fold are registered as FALSIFIABLE RIVALS, not theorems (Eddington standard: a post-hoc fit is a hand only if the measurement confirms it). At haloscope resolution (± 5 MHz) the three predictions separate by more than 50 dislocations."@en ;
+    ex:verdict ex:verdict-credited ;
+    ex:registeredRival ex:rival-pi2 , ex:rival-phi ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-10-30 .
+
+ex:lemma-L282 a prov:Entity ;
+    rdfs:label "L282 — does the Planck seed pay for the separation from dark matter?"@en ;
+    rdfs:comment "The hypothesis holds as one true sentence with a false mechanism: the state exists (the dark-energy grain) and the seed is bound to closure (m_P = √(8πmM*), machine zero), but the separation costs nothing, ignores h, runs from the vacuum to the fraction, and ignores the seed — refused four times; attribution restored to its lemmas (L113)."@en ;
+    ex:verdict ex:verdict-refuted ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-11-06 .
+
+ex:lemma-L418 a prov:Entity ;
+    rdfs:label "L418 — full band sweep on the SMA track"@en ;
+    rdfs:comment "Complete sweep of 16 384 channels × 7 filter families on both tracks: the band is CLEAN, no registered address stands out, two correlator artefacts characterised and classified."@en ;
+    ex:verdict ex:verdict-no-detection ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-sma-2026-11 ;
+    prov:wasDerivedFrom ex:sma-2023B-S052 .
+
+ex:lemma-L437 a prov:Entity ;
+    rdfs:label "L437 — the quantified detection threshold"@en ;
+    rdfs:comment "The denoising pipeline pushed to its ceiling (inverse-variance stack, bandpass removal, matched filter): a line must exceed 151 mJy to be seen; the sought line (~1 mJy) sits at z ≈ +0.02 — no scale can reveal a signal below the noise; a zoom amplifies signal and noise identically."@en ;
+    ex:verdict ex:verdict-no-detection ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-sma-2026-11 .
+
+# -----------------------------------------------------------------------------
+# 6 bis. Registered rivals — falsifiable alternatives to the canon
+# -----------------------------------------------------------------------------
+
+ex:rival-pi2 a ex:RegisteredRival ;
+    rdfs:label "Rival π² — S = 15π² − 4π + 5"@en ;
+    ex:frequencyGHz "543.2595"^^xsd:decimal ;
+    rdfs:comment "S = 140.477695; −273 MHz from the canon (−0.25 window, +0.134 fold)."@en .
+
+ex:rival-phi a ex:RegisteredRival ;
+    rdfs:label "Rival φ — m = (4φ + 16)/10 meV"@en ;
+    ex:frequencyGHz "543.3738"^^xsd:decimal ;
+    rdfs:comment "m = 2.247214 meV; −159 MHz from the canon (−0.15 window, +0.078 fold)."@en .
+
+# =============================================================================
+# 7. Judges — the future measurements that can confirm or break predictions
+# =============================================================================
+
+ex:judge-haloscope a ex:Judge ;
+    rdfs:label "Haloscope at the boson address"@en ;
+    ex:frequencyGHz "543.5324"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    rdfs:comment "One measurement separates the canon from the two registered rivals (543.2595 GHz, 543.3738 GHz) by more than 50 dislocations."@en .
+
+ex:judge-euclid-dr1 a ex:Judge ;
+    rdfs:label "Euclid DR1 Complete — δ_g"@en ;
+    ex:expectedDate "2027-06-16"^^xsd:date ;
+    rdfs:comment "Priority judge of the two-gravities link (L816)."@en .
+
+ex:judge-desi-dr3 a ex:Judge ;
+    rdfs:label "DESI DR3 (Year-5 BAO)"@en ;
+    rdfs:comment "Not yet published as of 2026-12-12."@en .
+
+ex:judge-alma-cycle14 a ex:Judge ;
+    rdfs:label "ALMA Cycle 14 dedicated observation of the octave"@en ;
+    ex:frequencyGHz "271.766195"^^xsd:decimal ;
+    rdfs:comment "Submission expected end of April 2027, band 6."@en .
+
+# =============================================================================
+# 8. Provenance — activities and the observational datasets they used
+# =============================================================================
+
+ex:pass-closure-2026-10 a prov:Activity ;
+    prov:startedAtTime "2026-10-01"^^xsd:date ;
+    prov:endedAtTime "2026-10-31"^^xsd:date ;
+    rdfs:label "Closure pass L106–L114, October 2026"@en ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-10-30 a prov:Activity ;
+    prov:startedAtTime "2026-10-30"^^xsd:date ;
+    rdfs:label "Re-verification pass in both directions (L216)"@en ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-12-11 a prov:Activity ;
+    prov:startedAtTime "2026-12-11"^^xsd:date ;
+    rdfs:label "Octave recomputation on the ALMA CND cube (L815)"@en ;
+    prov:used ex:alma-2013-1-00857 ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-12-11-soir a prov:Activity ;
+    prov:startedAtTime "2026-12-11"^^xsd:date ;
+    rdfs:label "Two-gravity dislocation conjecture and synthesis rule (L816, L817)"@en ;
+    prov:used ex:canon-B ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-10-26 a prov:Activity ;
+    prov:startedAtTime "2026-10-26"^^xsd:date ;
+    rdfs:label "External re-verification and tenant audit (L114, L124)"@en ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-11-06 a prov:Activity ;
+    prov:startedAtTime "2026-11-06"^^xsd:date ;
+    rdfs:label "Planck-seed separation hypothesis (L282)"@en ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-sma-2026-11 a prov:Activity ;
+    prov:startedAtTime "2026-11"^^xsd:gYearMonth ;
+    rdfs:label "SMA archive scans (L414–L450)"@en ;
+    prov:used ex:sma-2023B-S052 ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:alma-2013-1-00857 a prov:Entity , dcat:Dataset ;
+    dcterms:title "ALMA 2013.1.00857.S — CND cube (PI E. A. C. Mills)"@en ;
+    dcterms:creator ex:elisabeth-mills ;
+    ex:spectralWindow "X2f5 spw20, 270.5696–272.435 GHz, 1911 channels of 976 599.219 Hz" ;
+    ex:publishedAs "2026ApJ...999..185T" , "2026ApJ...1001..184M" ;
+    rdfs:comment "Used as evidence in pass L815; original tables are authoritative."@en .
+
+ex:sma-2023B-S052 a prov:Entity , dcat:Dataset ;
+    dcterms:title "SMA track 240404_04:32:42 (project 2023B-S052)"@en ;
+    dcterms:publisher ex:sma-observatory ;
+    ex:spectralWindow "RXA+RXB USB, chunk 270.35–272.64 GHz, 16 384 channels" ;
+    rdfs:comment "Interferometric data used by the earlier SMA passes (L414–L418): full 16 384-channel × 7-filter-family scan, no line at any registered address."@en .
+
+ex:elisabeth-mills a prov:Person ;
+    rdfs:label "Elisabeth A. C. Mills" ;
+    rdfs:comment "Principal investigator of ALMA project 2013.1.00857.S."@en .
+
+ex:sma-observatory a prov:Organization ;
+    rdfs:label "Submillimeter Array (Center for Astrophysics | Harvard & Smithsonian)"@en ;
+    rdfs:comment "Publisher of the SMA archive data used in passes L414–L450."@en .
+
+# =============================================================================
+# 9. Example SPARQL queries (run them in Fuseki/QLever after loading)
+# =============================================================================
+#
+#  Q1 — All pre-registered addresses:
+#    SELECT ?label ?freq ?tol WHERE {
+#      ?a a ex:Address ; rdfs:label ?label ;
+#         ex:frequencyGHz ?freq ; ex:toleranceMHz ?tol . }
+#
+#  Q2 — Falsifiable predictions and their judges:
+#    SELECT ?lemma ?judgeLabel WHERE {
+#      ?lemma ex:judge ?j . ?j rdfs:label ?judgeLabel . }
+#
+#  Q3 — Lemmas produced from a given observational dataset:
+#    SELECT ?lemma ?activity WHERE {
+#      ?activity prov:used ex:alma-2013-1-00857 ;
+#                prov:generated ?lemma . }
+#
+#  Q4 — Verdict distribution of the corpus slice:
+#    SELECT ?verdict (COUNT(?l) AS ?count) WHERE {
+#      ?l ex:verdict ?v . ?v skos:prefLabel ?verdict . }
+#    GROUP BY ?verdict
+#
+# =============================================================================
+# 10. Example SHACL constraint (shape graph, for pySHACL):
+#     ex:PredictionShape a sh:NodeShape ;
+#         sh:targetObjectsOf ex:judge ;
+#         sh:class ex:Judge ;
+#         sh:nodeKind sh:IRI .
+#   "Every falsifiable prediction must point at exactly one judge."
+# =============================================================================
