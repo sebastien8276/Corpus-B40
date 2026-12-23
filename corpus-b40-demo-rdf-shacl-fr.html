@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Corpus B40 — Démonstrateur RDF/SHACL</title>
+<style>
+  :root {
+    --bg: #0a0f1c; --panel: #111a2e; --panel2: #0d1526; --border: #22304d;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #5eead4; --accent2: #38bdf8;
+    --ok: #34d399; --warn: #fbbf24; --bad: #f87171; --silence: #818cf8;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header { padding: 28px 32px 18px; border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #0e1729 0%, var(--bg) 100%); }
+  h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: .2px; }
+  h1 .accent { color: var(--accent); }
+  .subtitle { margin: 0 0 14px; color: var(--muted); font-size: 14px; max-width: 900px; line-height: 1.5; }
+  .statusline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 14px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+  nav { display: flex; gap: 6px; margin-top: 18px; flex-wrap: wrap; }
+  nav button { background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 8px 8px 0 0; padding: 9px 16px; font-size: 13px; cursor: pointer; }
+  nav button.active { color: var(--accent); background: var(--panel2); border-bottom-color: var(--panel2); font-weight: 600; }
+  main { padding: 24px 32px 60px; max-width: 1100px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .card .num { font-size: 26px; font-weight: 700; color: var(--accent); }
+  .card .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  h2 { font-size: 17px; margin: 26px 0 10px; color: var(--text); }
+  h2:first-child { margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--panel);
+    border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  th { text-align: left; padding: 10px 14px; background: #16213a; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+  td { padding: 10px 14px; border-top: 1px solid var(--border); vertical-align: top; }
+  td.mono, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .b-identity { background: rgba(52,211,153,.15); color: var(--ok); border: 1px solid rgba(52,211,153,.35); }
+  .b-credited { background: rgba(251,191,36,.13); color: var(--warn); border: 1px solid rgba(251,191,36,.35); }
+  .b-refuted { background: rgba(248,113,113,.13); color: var(--bad); border: 1px solid rgba(248,113,113,.35); }
+  .b-no-detection { background: rgba(129,140,248,.13); color: var(--silence); border: 1px solid rgba(129,140,248,.35); }
+  .b-link { background: rgba(56,189,248,.12); color: var(--accent2); border: 1px solid rgba(56,189,248,.3); }
+  pre { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; font-size: 12.5px; overflow: auto; line-height: 1.55;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #cde3f5; }
+  pre.query { color: #a5f3fc; }
+  .note { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+  .note b { color: var(--text); }
+  .qcard { margin-bottom: 26px; }
+  .qhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .qhead h3 { margin: 0; font-size: 15px; }
+  .family { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; }
+  .family h3 { margin: 0 0 8px; font-size: 14px; color: var(--text); }
+  .shaperow { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 4px 0; flex-wrap: wrap; }
+  .shaperow .okmark { color: var(--ok); font-weight: 700; }
+  .shaperow .bnode { color: var(--muted); font-size: 12px; }
+  .banner { display: flex; align-items: center; gap: 12px; background: rgba(52,211,153,.08);
+    border: 1px solid rgba(52,211,153,.35); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; font-size: 14px; }
+  .banner .big { font-size: 18px; font-weight: 700; color: var(--ok); }
+  .lemma { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; }
+  .lemma .lhead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+  .lemma .lhead h3 { margin: 0; font-size: 14.5px; }
+  .lemma p { margin: 4px 0; font-size: 13px; color: #cbd5e1; line-height: 1.55; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+  .meta a, a { color: var(--accent2); text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+  .kv { display: inline-flex; gap: 6px; margin-right: 14px; flex-wrap: wrap; }
+  .kv b { color: var(--text); font-weight: 600; }
+  details { margin: 10px 0; }
+  summary { cursor: pointer; color: var(--accent2); font-size: 13.5px; padding: 6px 0; }
+  footer { border-top: 1px solid var(--border); padding: 18px 32px 30px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+  .scalewrap { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px 8px; margin-bottom: 12px; }
+  .scalewrap h3 { margin: 0 0 4px; font-size: 14px; }
+  .scalewrap .note { margin: 6px 0 10px; }
+  svg text { fill: var(--muted); font-family: system-ui, sans-serif; }
+  @media (max-width: 720px) { main { padding: 16px; } header { padding: 20px 16px 12px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Corpus B40 <span class="accent">·</span> Démonstrateur RDF/SHACL</h1>
+  <p class="subtitle">Une tranche réelle du corpus de recherche, chargée et validée dans le navigateur :
+    parseur Turtle intégré, requêtes SPARQL exécutées sur le graphe, validation SHACL par un mini-moteur
+    qui évalue les 21 shapes du fichier de contraintes. Aucun serveur, aucune installation.</p>
+  <div class="statusline"><span class="dot" id="statusdot"></span><span id="statustext">Chargement…</span></div>
+  <nav id="tabs">
+    <button data-tab="apercu" class="active">Aperçu</button>
+    <button data-tab="equations">Équations</button>
+    <button data-tab="adresses">Adresses</button>
+    <button data-tab="sparql">SPARQL</button>
+    <button data-tab="shacl">SHACL</button>
+    <button data-tab="lemmes">Lemmes</button>
+    <button data-tab="prov">Provenance</button>
+    <button data-tab="sources">Fichiers</button>
+  </nav>
+</header>
+<main id="view"></main>
+<footer>
+  Sources embarquées : corpus-b40.ttl (graphe de données) et corpus-b40-shacl.ttl (graphe de contraintes),
+  ceux du dépôt <a href="https://github.com/sebastien8276/Corpus-B40" target="_blank" rel="noopener">GitHub Corpus-B40</a>.<br>
+  Contrôle de référence en local : <span class="mono">pyshacl -s corpus-b40-shacl.ttl corpus-b40.ttl</span> (rdflib + pySHACL) ;
+  point de terminaison SPARQL : Apache Jena Fuseki ou QLever après chargement.<br>
+  Le moteur SHACL de cette page implémente le sous-ensemble utilisé par les shapes :
+  targetClass, targetSubjectsOf, targetObjectsOf, path, minCount, maxCount, datatype, class, nodeKind, uniqueLang, hasValue, or.
+</footer>
+
+<script type="text/turtle" id="ttl-data">
+# =============================================================================
+#  Corpus B40 — a slice of a personal physics knowledge base, as an RDF graph
+#  Demonstrator built for the SIB / SPHN "Semantic Web Developer" application.
+#  Author: Sébastien Bouillet
+#
+#  What this file demonstrates, using only real, verifiable data from the corpus:
+#    - a DCAT catalog describing the corpus as a dataset (findability, reusability)
+#    - PROV-O provenance: every lemma is a prov:Entity produced by a dated
+#      prov:Activity that used named observational datasets
+#    - falsifiable predictions modelled as first-class resources, each linked
+#      to the "judge" (future measurement) that can confirm or break it
+#    - a controlled vocabulary (SKOS) for verdicts
+#
+#  How to load and query it (Python >= 3.9):
+#      pip install rdflib
+#      python -c "from rdflib import Graph; g=Graph(); g.parse('corpus-b40.ttl'); print(len(g), 'triples')"
+#  SPARQL endpoint: load into Apache Jena Fuseki or QLever, then query.
+#  SHACL: the complete shape graph is provided as a companion file
+#  ("corpus-b40-shacl.ttl") and can be run with pySHACL; a sample constraint
+#  is kept at the bottom of this file for quick reading.
+# =============================================================================
+
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dcat:    <http://www.w3.org/ns/dcat#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix ex:      <https://constantecosmologique.fr/corpus/> .
+
+# =============================================================================
+# 1. Agent — the author
+# =============================================================================
+
+ex:sebastien-bouillet a prov:Person ;
+    rdfs:label "Sébastien Bouillet" ;
+    rdfs:comment "Author of the corpus; software engineer, Basel area"@en .
+
+# =============================================================================
+# 2. DCAT catalog — the corpus as a findable dataset
+# =============================================================================
+
+ex:corpus-catalog a dcat:Catalog ;
+    dcterms:title "Corpus B40 — the vacuum of Planck at the meV condensate"@en ;
+    dcterms:creator ex:sebastien-bouillet ;
+    dcterms:modified "2026-12-11"^^xsd:date ;
+    dcat:dataset ex:corpus-b40 .
+
+ex:corpus-b40 a dcat:Dataset , prov:Entity ;
+    dcterms:title "Corpus B40"@en ;
+    dcterms:description "A versioned, falsifiable cosmology knowledge base: a chain of identities linking the cosmological constant to a predicted 2.24787 meV boson, with pre-registered predictions and dated verification passes."@en ;
+    dcterms:creator ex:sebastien-bouillet ;
+    dcterms:modified "2026-12-11"^^xsd:date ;
+    dcat:keyword "cosmology" , "cosmological constant" , "dark energy" , "falsifiability" , "pre-registration" ;
+    dcat:distribution ex:zenodo-article , ex:zenodo-synthese , ex:zenodo-mesures , ex:zenodo-note ;
+    prov:wasAttributedTo ex:sebastien-bouillet .
+
+ex:zenodo-article a dcat:Distribution ;
+    dcterms:title "Corpus B40 — main article: Planck's theorem, a falsifiable cosmology"@en ;
+    dcat:accessURL <https://doi.org/10.5281/zenodo.23949407> ;
+    dcat:format "application/pdf" ;
+    rdfs:comment "Concept DOI of the main article record; every version remains individually citable."@en .
+
+ex:zenodo-synthese a dcat:Distribution ;
+    dcterms:title "Corpus B40 — global synthesis article"@en ;
+    dcat:accessURL <https://doi.org/10.5281/zenodo.25191308> ;
+    dcat:format "application/pdf" .
+
+ex:zenodo-mesures a dcat:Distribution ;
+    dcterms:title "Corpus B40 — measurements record"@en ;
+    dcat:accessURL <https://doi.org/10.5281/zenodo.24057270> ;
+    dcat:format "application/pdf" .
+
+ex:zenodo-note a dcat:Distribution ;
+    dcterms:title "Corpus B40 — working note"@en ;
+    dcat:accessURL <https://doi.org/10.5281/zenodo.24607128> ;
+    dcat:format "application/pdf" .
+
+# =============================================================================
+# 3. The canon — key measured/derived quantities
+# =============================================================================
+
+ex:canon-B a prov:Entity ;
+    rdfs:label "Canon B (Planck 2018 entries)"@en ;
+    ex:cosmologicalConstantPerM2 "1.1056e-52"^^xsd:double ;
+    ex:vacuumGrainMeV "2.24787"^^xsd:decimal ;
+    ex:entropyS "140.476691"^^xsd:decimal ;
+    ex:chainFormula "Λ = 8πGm⁴c/ħ³" ;
+    rdfs:comment "Chain Λ → x → S → m → ν closes at machine zero in both directions (lemma L216)."@en .
+
+# =============================================================================
+# 4. The four pre-registered addresses (falsifiable spectral predictions)
+# =============================================================================
+
+ex:address-boson a ex:Address ;
+    rdfs:label "Vacuum boson address"@en ;
+    ex:frequencyGHz "543.5324"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    skos:prefLabel "ν = 543.5324 GHz ± 5 MHz" ;
+    prov:wasDerivedFrom ex:canon-B .
+
+ex:address-phi a ex:Address ;
+    rdfs:label "Gold address (φ)"@en ;
+    ex:frequencyGHz "542.4285"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    skos:prefLabel "ν_φ = 542.428 GHz, falsifiable at ± 5 MHz — one measurement, three verdicts" ;
+    prov:wasDerivedFrom ex:canon-B .
+
+ex:address-fermion a ex:Address ;
+    rdfs:label "Dark grain address (H-C6)"@en ;
+    ex:frequencyGHz "426.293"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    rdfs:comment "Fermionic hypothesis H-C6: a sterile grain, never thermalised; predicted line 426.293 GHz, ALMA bands 6-7."@en ;
+    prov:wasDerivedFrom ex:canon-B .
+
+ex:address-octave a ex:Address ;
+    rdfs:label "Octave of the boson"@en ;
+    ex:frequencyGHz "271.7662"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    rdfs:comment "Half-frequency octave; tested against the ALMA CND cube in pass L815."@en ;
+    prov:wasDerivedFrom ex:canon-B .
+
+# =============================================================================
+# 5. Controlled vocabulary — verdicts (SKOS)
+# =============================================================================
+
+ex:verdict-scheme a skos:ConceptScheme ;
+    rdfs:label "Corpus verdict vocabulary"@en .
+
+ex:verdict-identity a skos:Concept ; skos:inScheme ex:verdict-scheme ;
+    skos:prefLabel "identity confirmed at machine zero"@en .
+ex:verdict-refuted a skos:Concept ; skos:inScheme ex:verdict-scheme ;
+    skos:prefLabel "refuted"@en .
+ex:verdict-credited a skos:Concept ; skos:inScheme ex:verdict-scheme ;
+    skos:prefLabel "credited conjecture (awaiting judge)"@en .
+ex:verdict-no-detection a skos:Concept ; skos:inScheme ex:verdict-scheme ;
+    skos:prefLabel "dated silence — no detection at current sensitivity"@en .
+
+# =============================================================================
+# 6. Lemmas — entities with provenance (a representative slice)
+# =============================================================================
+
+ex:lemma-L7 a prov:Entity ;
+    rdfs:label "L7 — placebo rule"@en ;
+    rdfs:comment "Every claimed coincidence must be tested against placebos; a value-blind battery rejects arbitrary fits."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet .
+
+ex:lemma-L7bis a prov:Entity ;
+    rdfs:label "L7 bis — inverted symmetry rule"@en ;
+    rdfs:comment "Every test is re-run on the mirror side; the inverse is never presumed, it is recomputed."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet .
+
+ex:lemma-L113 a prov:Entity ;
+    rdfs:label "L113 — the vacuum of dark matter"@en ;
+    ex:darkGrainMeV "1.76301"^^xsd:decimal ;
+    ex:xDM "1.0928e-122"^^xsd:double ;
+    ex:addresses ex:address-fermion ;
+    rdfs:comment "Dark grain m_DM = m·(Ω_c/Ω_Λ)^(1/4); Λ-free chain closes at machine zero; mirror reading rejected at −61.9 %."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-closure-2026-10 .
+
+ex:lemma-L216 a prov:Entity ;
+    rdfs:label "L216 — the chain is bijective in both directions"@en ;
+    rdfs:comment "Round-trips Λ→x→S→m→ν and back close at 1 ± 0e-15: the chain transmits, it does not select."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-10-30 .
+
+ex:lemma-L815 a prov:Entity ;
+    rdfs:label "L815 — octave test on the ALMA CND cube"@en ;
+    rdfs:comment "Full recomputation on 2013.1.00857.S (ACA 7 m, spw20, 270.5696–272.435 GHz): the bright complex is HNC J=3-2 at 271.981142 GHz; the octave at 271.766 GHz is silent; 5σ compact-source sensitivity ≈ 0.32 Jy/beam. Four earlier numerical errors were identified and replaced."@en ;
+    ex:verdict ex:verdict-no-detection ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-12-11 ;
+    ex:addresses ex:address-octave ;
+    prov:wasDerivedFrom ex:alma-2013-1-00857 .
+
+ex:lemma-L816 a prov:Entity ;
+    rdfs:label "L816 — two-gravity dislocation of the canon"@en ;
+    rdfs:comment "Credited at ≤ 0.34σ: the A/B canon gap is the two-gravities dislocation δ_g; prediction δ_g = −0.78 % (chain A) / −0.885 % (PR3), inside the registered window [−1.05 % ; −0.55 %]. Placebos rejected, mirror bijective."@en ;
+    ex:verdict ex:verdict-credited ;
+    ex:predictionDeltaG "-0.78"^^xsd:decimal ;
+    ex:judge ex:judge-euclid-dr1 ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-12-11-soir .
+
+ex:lemma-L817 a prov:Entity ;
+    rdfs:label "L817 — post-measurement synthesis rule"@en ;
+    rdfs:comment "Whenever a judge returns a verdict, whatever it is, a single synthesis article must be produced: the measured result, its provenance and method, the correct working notes, and the L816 pass. The rule is written before the verdict, like the bet before the measurement."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-12-11-soir .
+
+ex:lemma-L110 a prov:Entity ;
+    rdfs:label "L110 — the absolute gold address"@en ;
+    ex:addresses ex:address-phi ;
+    rdfs:comment "ν_φ = 542.428 GHz, falsifiable at ± 5 MHz: one measurement, three verdicts (confirmation, refutation, or displacement to a registered rival)."@en ;
+    ex:verdict ex:verdict-credited ;
+    ex:judge ex:judge-haloscope ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-closure-2026-10 .
+
+ex:lemma-L112 a prov:Entity ;
+    rdfs:label "L112 — integral re-verification: the vacuum fixes the end"@en ;
+    rdfs:comment "18 identities and 12 mirror inversions close at machine zero (code artefacts I13/V5 corrected — bugs, not identities); the φ bet reproduced at 2e-9; addresses re-pinned at 15 digits; the only non-derived scalar of the chain is x = Λ·l_P²."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-closure-2026-10 .
+
+ex:lemma-L114 a prov:Entity ;
+    rdfs:label "L114 — external re-verification of the corpus"@en ;
+    rdfs:comment "Independent recomputation from CODATA inputs only, reusing no value from the corpus: 7 identities at machine zero on both chains, 3 mirrors, placebos rejected, critical references verified (δ_g = −0.80 % ± 0.25 %, arXiv:2609.40176)."@en ;
+    ex:verdict ex:verdict-identity ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-10-26 .
+
+ex:lemma-L124 a prov:Entity ;
+    rdfs:label "L124 — the other tenants"@en ;
+    rdfs:comment "Alternative tenants tested from CODATA alone: the QCD axion REFUSED as tenant at the minimum (structural rejection, identical placebos, symmetric mirror); black-dimension axion labelled H-C5 (arXiv:2404.15414); dark photon refused. The haloscope becomes a nature discriminator: one measurement, four verdicts."@en ;
+    ex:verdict ex:verdict-refuted ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-10-26 .
+
+ex:lemma-L217 a prov:Entity ;
+    rdfs:label "L217 — the two rivals, pre-registered before measurement"@en ;
+    rdfs:comment "Two closed-form fits found in the fold are registered as FALSIFIABLE RIVALS, not theorems (Eddington standard: a post-hoc fit is a hand only if the measurement confirms it). At haloscope resolution (± 5 MHz) the three predictions separate by more than 50 dislocations."@en ;
+    ex:verdict ex:verdict-credited ;
+    ex:registeredRival ex:rival-pi2 , ex:rival-phi ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-10-30 .
+
+ex:lemma-L282 a prov:Entity ;
+    rdfs:label "L282 — does the Planck seed pay for the separation from dark matter?"@en ;
+    rdfs:comment "The hypothesis holds as one true sentence with a false mechanism: the state exists (the dark-energy grain) and the seed is bound to closure (m_P = √(8πmM*), machine zero), but the separation costs nothing, ignores h, runs from the vacuum to the fraction, and ignores the seed — refused four times; attribution restored to its lemmas (L113)."@en ;
+    ex:verdict ex:verdict-refuted ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-2026-11-06 .
+
+ex:lemma-L418 a prov:Entity ;
+    rdfs:label "L418 — full band sweep on the SMA track"@en ;
+    rdfs:comment "Complete sweep of 16 384 channels × 7 filter families on both tracks: the band is CLEAN, no registered address stands out, two correlator artefacts characterised and classified."@en ;
+    ex:verdict ex:verdict-no-detection ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-sma-2026-11 ;
+    prov:wasDerivedFrom ex:sma-2023B-S052 .
+
+ex:lemma-L437 a prov:Entity ;
+    rdfs:label "L437 — the quantified detection threshold"@en ;
+    rdfs:comment "The denoising pipeline pushed to its ceiling (inverse-variance stack, bandpass removal, matched filter): a line must exceed 151 mJy to be seen; the sought line (~1 mJy) sits at z ≈ +0.02 — no scale can reveal a signal below the noise; a zoom amplifies signal and noise identically."@en ;
+    ex:verdict ex:verdict-no-detection ;
+    prov:wasAttributedTo ex:sebastien-bouillet ;
+    prov:wasGeneratedBy ex:pass-sma-2026-11 .
+
+# -----------------------------------------------------------------------------
+# 6 bis. Registered rivals — falsifiable alternatives to the canon
+# -----------------------------------------------------------------------------
+
+ex:rival-pi2 a ex:RegisteredRival ;
+    rdfs:label "Rival π² — S = 15π² − 4π + 5"@en ;
+    ex:frequencyGHz "543.2595"^^xsd:decimal ;
+    rdfs:comment "S = 140.477695; −273 MHz from the canon (−0.25 window, +0.134 fold)."@en .
+
+ex:rival-phi a ex:RegisteredRival ;
+    rdfs:label "Rival φ — m = (4φ + 16)/10 meV"@en ;
+    ex:frequencyGHz "543.3738"^^xsd:decimal ;
+    rdfs:comment "m = 2.247214 meV; −159 MHz from the canon (−0.15 window, +0.078 fold)."@en .
+
+# =============================================================================
+# 7. Judges — the future measurements that can confirm or break predictions
+# =============================================================================
+
+ex:judge-haloscope a ex:Judge ;
+    rdfs:label "Haloscope at the boson address"@en ;
+    ex:frequencyGHz "543.5324"^^xsd:decimal ;
+    ex:toleranceMHz "5.0"^^xsd:decimal ;
+    rdfs:comment "One measurement separates the canon from the two registered rivals (543.2595 GHz, 543.3738 GHz) by more than 50 dislocations."@en .
+
+ex:judge-euclid-dr1 a ex:Judge ;
+    rdfs:label "Euclid DR1 Complete — δ_g"@en ;
+    ex:expectedDate "2027-06-16"^^xsd:date ;
+    rdfs:comment "Priority judge of the two-gravities link (L816)."@en .
+
+ex:judge-desi-dr3 a ex:Judge ;
+    rdfs:label "DESI DR3 (Year-5 BAO)"@en ;
+    rdfs:comment "Not yet published as of 2026-12-12."@en .
+
+ex:judge-alma-cycle14 a ex:Judge ;
+    rdfs:label "ALMA Cycle 14 dedicated observation of the octave"@en ;
+    ex:frequencyGHz "271.766195"^^xsd:decimal ;
+    rdfs:comment "Submission expected end of April 2027, band 6."@en .
+
+# =============================================================================
+# 8. Provenance — activities and the observational datasets they used
+# =============================================================================
+
+ex:pass-closure-2026-10 a prov:Activity ;
+    prov:startedAtTime "2026-10-01"^^xsd:date ;
+    prov:endedAtTime "2026-10-31"^^xsd:date ;
+    rdfs:label "Closure pass L106–L114, October 2026"@en ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-10-30 a prov:Activity ;
+    prov:startedAtTime "2026-10-30"^^xsd:date ;
+    rdfs:label "Re-verification pass in both directions (L216)"@en ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-12-11 a prov:Activity ;
+    prov:startedAtTime "2026-12-11"^^xsd:date ;
+    rdfs:label "Octave recomputation on the ALMA CND cube (L815)"@en ;
+    prov:used ex:alma-2013-1-00857 ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-12-11-soir a prov:Activity ;
+    prov:startedAtTime "2026-12-11"^^xsd:date ;
+    rdfs:label "Two-gravity dislocation conjecture and synthesis rule (L816, L817)"@en ;
+    prov:used ex:canon-B ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-10-26 a prov:Activity ;
+    prov:startedAtTime "2026-10-26"^^xsd:date ;
+    rdfs:label "External re-verification and tenant audit (L114, L124)"@en ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-2026-11-06 a prov:Activity ;
+    prov:startedAtTime "2026-11-06"^^xsd:date ;
+    rdfs:label "Planck-seed separation hypothesis (L282)"@en ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:pass-sma-2026-11 a prov:Activity ;
+    prov:startedAtTime "2026-11"^^xsd:gYearMonth ;
+    rdfs:label "SMA archive scans (L414–L450)"@en ;
+    prov:used ex:sma-2023B-S052 ;
+    prov:wasAssociatedWith ex:sebastien-bouillet .
+
+ex:alma-2013-1-00857 a prov:Entity , dcat:Dataset ;
+    dcterms:title "ALMA 2013.1.00857.S — CND cube (PI E. A. C. Mills)"@en ;
+    dcterms:creator ex:elisabeth-mills ;
+    ex:spectralWindow "X2f5 spw20, 270.5696–272.435 GHz, 1911 channels of 976 599.219 Hz" ;
+    ex:publishedAs "2026ApJ...999..185T" , "2026ApJ...1001..184M" ;
+    rdfs:comment "Used as evidence in pass L815; original tables are authoritative."@en .
+
+ex:sma-2023B-S052 a prov:Entity , dcat:Dataset ;
+    dcterms:title "SMA track 240404_04:32:42 (project 2023B-S052)"@en ;
+    dcterms:publisher ex:sma-observatory ;
+    ex:spectralWindow "RXA+RXB USB, chunk 270.35–272.64 GHz, 16 384 channels" ;
+    rdfs:comment "Interferometric data used by the earlier SMA passes (L414–L418): full 16 384-channel × 7-filter-family scan, no line at any registered address."@en .
+
+ex:elisabeth-mills a prov:Person ;
+    rdfs:label "Elisabeth A. C. Mills" ;
+    rdfs:comment "Principal investigator of ALMA project 2013.1.00857.S."@en .
+
+ex:sma-observatory a prov:Organization ;
+    rdfs:label "Submillimeter Array (Center for Astrophysics | Harvard & Smithsonian)"@en ;
+    rdfs:comment "Publisher of the SMA archive data used in passes L414–L450."@en .
+
+# =============================================================================
+# 9. Example SPARQL queries (run them in Fuseki/QLever after loading)
+# =============================================================================
+#
+#  Q1 — All pre-registered addresses:
+#    SELECT ?label ?freq ?tol WHERE {
+#      ?a a ex:Address ; rdfs:label ?label ;
+#         ex:frequencyGHz ?freq ; ex:toleranceMHz ?tol . }
+#
+#  Q2 — Falsifiable predictions and their judges:
+#    SELECT ?lemma ?judgeLabel WHERE {
+#      ?lemma ex:judge ?j . ?j rdfs:label ?judgeLabel . }
+#
+#  Q3 — Lemmas produced from a given observational dataset:
+#    SELECT ?lemma ?activity WHERE {
+#      ?activity prov:used ex:alma-2013-1-00857 .
+#      ?lemma prov:wasGeneratedBy ?activity . }
+#
+#  Q4 — Verdict distribution of the corpus slice:
+#    SELECT ?verdict (COUNT(?l) AS ?count) WHERE {
+#      ?l ex:verdict ?v . ?v skos:prefLabel ?verdict . }
+#    GROUP BY ?verdict
+#
+# =============================================================================
+# 10. Example SHACL constraint (shape graph, for pySHACL):
+#     ex:PredictionShape a sh:NodeShape ;
+#         sh:targetObjectsOf ex:judge ;
+#         sh:class ex:Judge ;
+#         sh:nodeKind sh:IRI .
+#   "Every falsifiable prediction must point at exactly one judge."
+# =============================================================================
+</script>
+<script type="text/turtle" id="ttl-shacl">
+# =============================================================================
+#  Corpus B40 — SHACL shape graph
+#  Companion of the data graph ("Démonstrateur RDF du corpus"): validates that
+#  every falsifiable prediction has exactly one judge, every lemma has one
+#  verdict from the controlled vocabulary and one attributed author, every
+#  address carries a quantified frequency and tolerance, every activity is
+#  dated, and every cross-reference points at the right class of resource.
+#
+#  How to run the validation:
+#      pip install rdflib pyshacl
+#      python - <<'EOF'
+#      from rdflib import Graph
+#      from pyshacl import validate
+#      data = Graph().parse("corpus-b40.ttl")
+#      shapes = Graph().parse("corpus-b40-shacl.ttl")
+#      conforms, _, text = validate(data, shacl_graph=shapes, inference="none")
+#      print("Conforms:", conforms)
+#      print(text)
+#      EOF
+# =============================================================================
+
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dcat:    <http://www.w3.org/ns/dcat#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix ex:      <https://constantecosmologique.fr/corpus/> .
+
+# =============================================================================
+# 1. Addresses — a falsifiable prediction must be quantified
+# =============================================================================
+
+ex:AddressShape a sh:NodeShape ;
+    sh:targetClass ex:Address ;
+    sh:property [
+        sh:path ex:frequencyGHz ;
+        sh:datatype xsd:decimal ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:toleranceMHz ;
+        sh:datatype xsd:decimal ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:uniqueLang true ;
+    ] ;
+    sh:property [
+        sh:path prov:wasDerivedFrom ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+    ] .
+
+ex:RivalShape a sh:NodeShape ;
+    sh:targetClass ex:RegisteredRival ;
+    sh:property [
+        sh:path ex:frequencyGHz ;
+        sh:datatype xsd:decimal ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+    ] .
+
+# =============================================================================
+# 2. Lemmas — one verdict, one author (target: everything that has a verdict)
+# =============================================================================
+
+ex:VerdictSubjectShape a sh:NodeShape ;
+    sh:targetSubjectsOf ex:verdict ;
+    sh:property [
+        sh:path ex:verdict ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path prov:wasAttributedTo ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:VerdictObjectShape a sh:NodeShape ;
+    sh:targetObjectsOf ex:verdict ;
+    sh:class skos:Concept ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue ex:verdict-scheme ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+# =============================================================================
+# 3. Predictions — every prediction points at exactly one judge
+# =============================================================================
+
+ex:PredictionShape a sh:NodeShape ;
+    sh:targetSubjectsOf ex:judge ;
+    sh:property [
+        sh:path ex:judge ;
+        sh:class ex:Judge ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:JudgeShape a sh:NodeShape ;
+    sh:targetClass ex:Judge ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:expectedDate ;
+        sh:datatype xsd:date ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:frequencyGHz ;
+        sh:datatype xsd:decimal ;
+        sh:maxCount 1 ;
+    ] .
+
+# =============================================================================
+# 4. Cross-references — no dangling pointers
+# =============================================================================
+
+ex:AddressesLinkShape a sh:NodeShape ;
+    sh:targetObjectsOf ex:addresses ;
+    sh:class ex:Address .
+
+ex:RivalLinkShape a sh:NodeShape ;
+    sh:targetObjectsOf ex:registeredRival ;
+    sh:class ex:RegisteredRival .
+
+ex:GeneratedByLinkShape a sh:NodeShape ;
+    sh:targetObjectsOf prov:wasGeneratedBy ;
+    sh:class prov:Activity .
+
+ex:UsedLinkShape a sh:NodeShape ;
+    sh:targetObjectsOf prov:used ;
+    sh:class prov:Entity .
+
+ex:AttributionLinkShape a sh:NodeShape ;
+    sh:targetObjectsOf prov:wasAttributedTo ;
+    sh:nodeKind sh:IRI .
+
+ex:CreatorLinkShape a sh:NodeShape ;
+    sh:targetObjectsOf dcterms:creator ;
+    sh:nodeKind sh:IRI .
+
+ex:PublisherLinkShape a sh:NodeShape ;
+    sh:targetObjectsOf dcterms:publisher ;
+    sh:nodeKind sh:IRI .
+
+# =============================================================================
+# 5. Activities — dated, labelled, and performed by someone
+# =============================================================================
+
+ex:ActivityShape a sh:NodeShape ;
+    sh:targetClass prov:Activity ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path prov:startedAtTime ;
+        sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:gYearMonth ] ) ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path prov:wasAssociatedWith ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+    ] .
+
+ex:StartedAtShape a sh:NodeShape ;
+    sh:targetObjectsOf prov:startedAtTime ;
+    sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:gYearMonth ] ) .
+
+# =============================================================================
+# 6. Datasets and catalog — FAIR basics: title, creator, membership
+# =============================================================================
+
+ex:DatasetShape a sh:NodeShape ;
+    sh:targetClass dcat:Dataset ;
+    sh:property [
+        sh:path dcterms:title ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path dcterms:creator ;
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path dcterms:publisher ;
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:CatalogShape a sh:NodeShape ;
+    sh:targetClass dcat:Catalog ;
+    sh:property [
+        sh:path dcterms:title ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path dcterms:creator ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path dcat:dataset ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+    ] .
+
+# =============================================================================
+# 7. Controlled vocabulary — SKOS hygiene
+# =============================================================================
+
+ex:ConceptShape a sh:NodeShape ;
+    sh:targetClass skos:Concept ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        sh:minCount 1 ;
+        sh:uniqueLang true ;
+    ] ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+# =============================================================================
+# 8. Literal datatypes — frequencies, tolerances, titles
+# =============================================================================
+
+ex:FrequencyShape a sh:NodeShape ;
+    sh:targetObjectsOf ex:frequencyGHz ;
+    sh:datatype xsd:decimal .
+
+ex:ToleranceShape a sh:NodeShape ;
+    sh:targetObjectsOf ex:toleranceMHz ;
+    sh:datatype xsd:decimal .
+
+ex:TitleShape a sh:NodeShape ;
+    sh:targetObjectsOf dcterms:title ;
+    sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) .
+</script>
+
+<script>
+// ============================================================
+// Mini moteur Turtle + SHACL pour le démonstrateur Corpus B40
+// (sous-ensemble : @prefix, IRIs, littéraux typés/langés, bnodes,
+// collections, sh:targetClass/SubjectsOf/ObjectsOf, sh:path,
+// sh:datatype, sh:class, sh:nodeKind, sh:minCount/maxCount,
+// sh:uniqueLang, sh:hasValue, sh:or)
+// ============================================================
+
+function tokenizeTurtle(src) {
+  const tokens = [];
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const c = src[i];
+    if (c === ' ' || c === '\t' || c === '\n' || c === '\r') { i++; continue; }
+    if (c === '#') { while (i < n && src[i] !== '\n') i++; continue; }
+    if (c === '<') {
+      const end = src.indexOf('>', i);
+      tokens.push({ t: 'iri', v: src.slice(i + 1, end) });
+      i = end + 1; continue;
+    }
+    if (c === '"') {
+      let j = i + 1, buf = '';
+      while (j < n && src[j] !== '"') {
+        if (src[j] === '\\') { buf += src[j + 1]; j += 2; }
+        else { buf += src[j]; j++; }
+      }
+      tokens.push({ t: 'string', v: buf });
+      i = j + 1; continue;
+    }
+    if (c === '@') {
+      if (src.startsWith('@prefix', i)) { tokens.push({ t: 'directive' }); i += 7; continue; }
+      let j = i + 1, buf = '';
+      while (j < n && /[a-zA-Z0-9-]/.test(src[j])) { buf += src[j]; j++; }
+      tokens.push({ t: 'lang', v: buf });
+      i = j; continue;
+    }
+    if (/[0-9-]/.test(c)) {
+      let j = i, buf = '';
+      while (j < n && /[0-9.eE+-]/.test(src[j])) { buf += src[j]; j++; }
+      tokens.push({ t: 'number', v: buf });
+      i = j; continue;
+    }
+    if (/[a-zA-Z_]/.test(c)) {
+      let j = i, buf = '';
+      while (j < n && /[a-zA-Z0-9_.:\-]/.test(src[j])) {
+        if (src[j] === '.' && (j + 1 >= n || /\s/.test(src[j + 1]))) break;
+        buf += src[j]; j++;
+      }
+      tokens.push({ t: 'word', v: buf });
+      i = j; continue;
+    }
+    if (c === '^' && src[i + 1] === '^') { tokens.push({ t: 'dtype' }); i += 2; continue; }
+    if (c === ';') { tokens.push({ t: ';' }); i++; continue; }
+    if (c === ',') { tokens.push({ t: ',' }); i++; continue; }
+    if (c === '.') { tokens.push({ t: '.' }); i++; continue; }
+    if (c === '[') { tokens.push({ t: '[' }); i++; continue; }
+    if (c === ']') { tokens.push({ t: ']' }); i++; continue; }
+    if (c === '(') { tokens.push({ t: '(' }); i++; continue; }
+    if (c === ')') { tokens.push({ t: ')' }); i++; continue; }
+    throw new Error('Caractère inattendu "' + c + '" à ' + i);
+  }
+  return tokens;
+}
+
+function parseTurtle(src) {
+  const tokens = tokenizeTurtle(src);
+  const prefixes = {};
+  const triples = [];
+  let pos = 0, bnodeN = 0;
+  const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+  const XSD = 'http://www.w3.org/2001/XMLSchema#';
+  const newBnode = () => ({ type: 'bnode', value: '_:b' + (++bnodeN) });
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+
+  function expand(pname) {
+    const idx = pname.indexOf(':');
+    const p = pname.slice(0, idx), local = pname.slice(idx + 1);
+    if (!(p in prefixes)) throw new Error('Préfixe inconnu : ' + p);
+    return { type: 'iri', value: prefixes[p] + local };
+  }
+
+  function term() {
+    const tk = next();
+    if (tk.t === 'iri') return { type: 'iri', value: tk.v };
+    if (tk.t === 'word') {
+      if (tk.v === 'a') return { type: 'iri', value: RDF + 'type' };
+      if (tk.v === 'true' || tk.v === 'false') return { type: 'literal', value: tk.v, datatype: XSD + 'boolean' };
+      return expand(tk.v);
+    }
+    if (tk.t === 'number') {
+      const dt = /[.eE]/.test(tk.v) ? 'decimal' : 'integer';
+      return { type: 'literal', value: tk.v, datatype: XSD + dt };
+    }
+    if (tk.t === 'string') {
+      const nx = peek();
+      if (nx && nx.t === 'dtype') {
+        next();
+        const dt = next();
+        const dtv = dt.t === 'iri' ? dt.v : expand(dt.v).value;
+        return { type: 'literal', value: tk.v, datatype: dtv };
+      }
+      if (nx && nx.t === 'lang') { next(); return { type: 'literal', value: tk.v, lang: nx.v }; }
+      return { type: 'literal', value: tk.v, datatype: XSD + 'string' };
+    }
+    if (tk.t === '[') {
+      const b = newBnode();
+      if (peek() && peek().t === ']') { next(); return b; }
+      predicateObjectList(b);
+      expectT(']');
+      return b;
+    }
+    if (tk.t === '(') {
+      const items = [];
+      while (peek() && peek().t !== ')') items.push(term());
+      expectT(')');
+      if (items.length === 0) return { type: 'iri', value: RDF + 'nil' };
+      const head = newBnode();
+      let cur = head;
+      items.forEach((it, idx) => {
+        triples.push({ s: cur, p: { type: 'iri', value: RDF + 'first' }, o: it });
+        if (idx === items.length - 1) triples.push({ s: cur, p: { type: 'iri', value: RDF + 'rest' }, o: { type: 'iri', value: RDF + 'nil' } });
+        else { const nb = newBnode(); triples.push({ s: cur, p: { type: 'iri', value: RDF + 'rest' }, o: nb }); cur = nb; }
+      });
+      return head;
+    }
+    throw new Error('Terme inattendu : ' + JSON.stringify(tk));
+  }
+
+  function expectT(t) { const tk = next(); if (!tk || tk.t !== t) throw new Error('Attendu « ' + t + ' », reçu ' + JSON.stringify(tk)); }
+
+  function verb() {
+    const tk = next();
+    if (tk.t === 'iri') return { type: 'iri', value: tk.v };
+    if (tk.t === 'word') {
+      if (tk.v === 'a') return { type: 'iri', value: RDF + 'type' };
+      return expand(tk.v);
+    }
+    throw new Error('Verbe inattendu : ' + JSON.stringify(tk));
+  }
+
+  function predicateObjectList(subject) {
+    while (true) {
+      const p = verb();
+      while (true) {
+        const o = term();
+        triples.push({ s: subject, p, o });
+        if (peek() && peek().t === ',') { next(); continue; }
+        break;
+      }
+      if (peek() && peek().t === ';') {
+        next();
+        while (peek() && peek().t === ';') next();
+        if (peek() && (peek().t === ']' || peek().t === '.')) break; // point-virgule final
+        continue;
+      }
+      break;
+    }
+  }
+
+  while (pos < tokens.length) {
+    const tk = peek();
+    if (tk.t === 'directive') {
+      next();
+      const pn = next();
+      const iri = next();
+      prefixes[pn.v.replace(/:$/, '')] = iri.v;
+      expectT('.');
+      continue;
+    }
+    const subject = term();
+    predicateObjectList(subject);
+    expectT('.');
+  }
+  return { prefixes, triples, bnodeCount: bnodeN };
+}
+
+// ---------- index de graphe ----------
+
+function makeIndex(triples) {
+  const byS = new Map(), byP = new Map();
+  const key = t => t.type + '|' + t.value + (t.lang ? '@' + t.lang : '') + (t.datatype ? '^^' + t.datatype : '');
+  for (const tr of triples) {
+    if (!byS.has(key(tr.s))) byS.set(key(tr.s), []);
+    byS.get(key(tr.s)).push(tr);
+    if (!byP.has(tr.p.value)) byP.set(tr.p.value, []);
+    byP.get(tr.p.value).push(tr);
+  }
+  return {
+    triples,
+    key,
+    objects(s, p) {
+      const rows = byS.get(key(s)) || [];
+      return rows.filter(r => r.p.value === p).map(r => r.o);
+    },
+    has(s, p, o) { return this.objects(s, p).some(x => key(x) === key(o)); },
+    byPredicate(p) { return byP.get(p) || []; },
+    types(node) { return this.objects(node, RDF_TYPE).map(t => t.value); }
+  };
+}
+const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+
+// ---------- mini moteur SHACL ----------
+
+const SH = 'http://www.w3.org/ns/shacl#';
+const XSD = 'http://www.w3.org/2001/XMLSchema#';
+const RDFNS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+
+function shaclValidate(data, shapes) {
+  const g = makeIndex(data.triples);
+  const sg = makeIndex(shapes.triples);
+  const results = [];
+
+  const shapeNodes = sg.byPredicate(RDF_TYPE)
+    .filter(r => r.o.value === SH + 'NodeShape')
+    .map(r => r.s);
+
+  function literalDatatype(v) {
+    if (v.type !== 'literal') return null;
+    if (v.lang) return RDFNS + 'langString';
+    return v.datatype || XSD + 'string';
+  }
+
+  function matchesAlternative(alt, value) {
+    // contraintes de l'alternative appliquées au nœud-valeur
+    for (const c of sg.objects(alt, SH + 'datatype')) {
+      const dt = c.value;
+      if (dt === RDFNS + 'langString') { if (!value.lang) return false; }
+      else if (literalDatatype(value) !== dt) return false;
+    }
+    for (const c of sg.objects(alt, SH + 'class')) {
+      if (!g.types(value).includes(c.value)) return false;
+    }
+    for (const c of sg.objects(alt, SH + 'nodeKind')) {
+      if (c.value === SH + 'IRI' && value.type !== 'iri') return false;
+    }
+    return true;
+  }
+
+  function checkNodeConstraints(shape, focus, violations) {
+    for (const c of sg.objects(shape, SH + 'class')) {
+      if (!g.types(focus).includes(c.value))
+        violations.push({ focus: focus.value, constraint: 'sh:class ' + shortUri(c.value), message: 'n\'a pas pour type ' + shortUri(c.value) });
+    }
+    for (const c of sg.objects(shape, SH + 'nodeKind')) {
+      if (c.value === SH + 'IRI' && focus.type !== 'iri')
+        violations.push({ focus: focus.value, constraint: 'sh:nodeKind sh:IRI', message: 'n\'est pas un IRI' });
+    }
+    for (const orList of sg.objects(shape, SH + 'or')) {
+      const alts = collectionItems(sg, orList);
+      if (!alts.some(alt => matchesAlternative(alt, focus)))
+        violations.push({ focus: focus.value, constraint: 'sh:or', message: 'ne satisfait aucune des alternatives' });
+    }
+  }
+
+  function checkProperty(propShape, focus, violations) {
+    const paths = sg.objects(propShape, SH + 'path');
+    if (paths.length !== 1 || paths[0].type !== 'iri') return;
+    const path = paths[0].value;
+    const values = g.objects(focus, path);
+
+    const minC = sg.objects(propShape, SH + 'minCount').map(v => parseInt(v.value))[0];
+    const maxC = sg.objects(propShape, SH + 'maxCount').map(v => parseInt(v.value))[0];
+    if (minC !== undefined && values.length < minC)
+      violations.push({ focus: focus.value, constraint: 'sh:minCount ' + minC + ' sur ' + shortUri(path), message: values.length + ' valeur(s)' });
+    if (maxC !== undefined && values.length > maxC)
+      violations.push({ focus: focus.value, constraint: 'sh:maxCount ' + maxC + ' sur ' + shortUri(path), message: values.length + ' valeur(s)' });
+
+    for (const dt of sg.objects(propShape, SH + 'datatype')) {
+      for (const v of values) {
+        if (dt.value === RDFNS + 'langString') { if (!v.lang) violations.push({ focus: focus.value, constraint: 'sh:datatype rdf:langString sur ' + shortUri(path), message: JSON.stringify(v.value) }); }
+        else if (literalDatatype(v) !== dt.value) violations.push({ focus: focus.value, constraint: 'sh:datatype ' + shortUri(dt.value) + ' sur ' + shortUri(path), message: JSON.stringify(v.value) });
+      }
+    }
+    for (const c of sg.objects(propShape, SH + 'class')) {
+      for (const v of values) {
+        if (!g.types(v).includes(c.value))
+          violations.push({ focus: focus.value, constraint: 'sh:class ' + shortUri(c.value) + ' sur ' + shortUri(path), message: (v.value || '') + ' n\'a pas ce type' });
+      }
+    }
+    for (const nk of sg.objects(propShape, SH + 'nodeKind')) {
+      if (nk.value === SH + 'IRI') for (const v of values) {
+        if (v.type !== 'iri') violations.push({ focus: focus.value, constraint: 'sh:nodeKind sh:IRI sur ' + shortUri(path), message: JSON.stringify(v.value) });
+      }
+    }
+    if (sg.objects(propShape, SH + 'uniqueLang').some(v => v.value === 'true')) {
+      const langs = values.filter(v => v.lang).map(v => v.lang);
+      if (new Set(langs).size !== langs.length)
+        violations.push({ focus: focus.value, constraint: 'sh:uniqueLang sur ' + shortUri(path), message: 'langues dupliquées' });
+    }
+    for (const hv of sg.objects(propShape, SH + 'hasValue')) {
+      if (!values.some(v => g.key(v) === g.key(hv)))
+        violations.push({ focus: focus.value, constraint: 'sh:hasValue ' + shortUri(hv.value) + ' sur ' + shortUri(path), message: 'valeur absente' });
+    }
+    for (const orList of sg.objects(propShape, SH + 'or')) {
+      const alts = collectionItems(sg, orList);
+      for (const v of values) {
+        if (!alts.some(alt => matchesAlternative(alt, v)))
+          violations.push({ focus: focus.value, constraint: 'sh:or sur ' + shortUri(path), message: JSON.stringify(v.value) });
+      }
+    }
+  }
+
+  function collectionItems(idx, head) {
+    const items = [];
+    let cur = head;
+    while (cur && cur.value !== RDFNS + 'nil') {
+      const first = idx.objects(cur, RDFNS + 'first')[0];
+      if (first) items.push(first);
+      cur = idx.objects(cur, RDFNS + 'rest')[0];
+    }
+    return items;
+  }
+
+  function shortUri(uri) {
+    for (const [p, base] of Object.entries(shapes.prefixes)) {
+      if (uri.startsWith(base)) return p + ':' + uri.slice(base.length);
+    }
+    return uri;
+  }
+
+  for (const shape of shapeNodes) {
+    const targets = [];
+    const pushT = t => { if (!targets.some(x => g.key(x) === g.key(t))) targets.push(t); };
+    for (const c of sg.objects(shape, SH + 'targetClass')) {
+      for (const r of g.byPredicate(RDF_TYPE)) if (r.o.value === c.value) pushT(r.s);
+    }
+    for (const p of sg.objects(shape, SH + 'targetSubjectsOf')) {
+      for (const r of g.byPredicate(p.value)) pushT(r.s);
+    }
+    for (const p of sg.objects(shape, SH + 'targetObjectsOf')) {
+      for (const r of g.byPredicate(p.value)) pushT(r.o);
+    }
+    const violations = [];
+    for (const focus of targets) {
+      checkNodeConstraints(shape, focus, violations);
+      for (const prop of sg.objects(shape, SH + 'property')) checkProperty(prop, focus, violations);
+    }
+    results.push({ shape: shape.value, shapeLabel: shape.value.split('/').pop(), targets: targets.length, violations });
+  }
+  const allViolations = results.flatMap(r => r.violations);
+  return { conforms: allViolations.length === 0, results, violations: allViolations };
+}
+
+// ---------- requêtes (équivalents SPARQL exécutés sur le graphe) ----------
+
+function runQueries(data) {
+  const g = makeIndex(data.triples);
+  const EX = 'https://constantecosmologique.fr/corpus/';
+  const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
+
+  const q1 = g.byPredicate(EX + 'frequencyGHz')
+    .map(r => r.s)
+    .filter(s => g.types(s).includes(EX + 'Address'))
+    .map(a => ({
+      label: (g.objects(a, RDFS_LABEL)[0] || {}).value || '',
+      freq: (g.objects(a, EX + 'frequencyGHz')[0] || {}).value || '',
+      tol: (g.objects(a, EX + 'toleranceMHz')[0] || {}).value || ''
+    }));
+
+  const q2 = g.byPredicate(EX + 'judge').map(r => ({
+    lemma: (g.objects(r.s, RDFS_LABEL)[0] || {}).value || r.s.value,
+    judge: (g.objects(r.o, RDFS_LABEL)[0] || {}).value || r.o.value
+  }));
+
+  // Q3 corrigée : prov:wasGeneratedBy (l'inverse prov:generated n'existe pas sans inférence)
+  const q3 = g.byPredicate('http://www.w3.org/ns/prov#used')
+    .filter(r => r.o.value === EX + 'alma-2013-1-00857')
+    .flatMap(r => g.byPredicate('http://www.w3.org/ns/prov#wasGeneratedBy')
+      .filter(x => x.o.value === r.s.value)
+      .map(x => ({
+        lemma: (g.objects(x.s, RDFS_LABEL)[0] || {}).value || x.s.value,
+        activity: (g.objects(r.s, RDFS_LABEL)[0] || {}).value || r.s.value
+      })));
+
+  const counts = new Map();
+  for (const r of g.byPredicate(EX + 'verdict')) {
+    const lbl = (g.objects(r.o, 'http://www.w3.org/2004/02/skos/core#prefLabel')[0] || {}).value || r.o.value;
+    counts.set(lbl, (counts.get(lbl) || 0) + 1);
+  }
+  const q4 = [...counts.entries()].map(([verdict, count]) => ({ verdict, count }));
+
+  return { q1, q2, q3, q4 };
+}
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const EX = 'https://constantecosmologique.fr/corpus/';
+  const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
+  const SKOS = 'http://www.w3.org/2004/02/skos/core#';
+  const PROV = 'http://www.w3.org/ns/prov#';
+  const DCT = 'http://purl.org/dc/terms/';
+  const DCAT = 'http://www.w3.org/ns/dcat#';
+  const RDFTYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+
+  let data, shapes, idx, validation, queries, error = null;
+  try {
+    data = parseTurtle(document.getElementById('ttl-data').textContent);
+    shapes = parseTurtle(document.getElementById('ttl-shacl').textContent);
+    idx = makeIndex(data.triples);
+    validation = shaclValidate(data, shapes);
+    queries = runQueries(data);
+  } catch (e) { error = e; }
+
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const iri = v => ({ type: 'iri', value: v });
+  const objs = (s, p) => idx.objects(iri(s), p);
+  const val = (s, p) => { const o = objs(s, p)[0]; return o ? o.value : null; };
+  const label = s => { const n = typeof s === 'string' ? iri(s) : s; const l = idx.objects(n, RDFS + 'label')[0] || idx.objects(n, SKOS + 'prefLabel')[0]; return l ? l.value : (n.value || '').split('/').pop(); };
+  const subjectsOfType = t => idx.byPredicate(RDFTYPE).filter(r => r.o.value === t && r.s.type === 'iri').map(r => r.s.value);
+  const last = u => u.split('/').pop();
+
+  const verdictClass = { 'verdict-identity': 'b-identity', 'verdict-credited': 'b-credited', 'verdict-refuted': 'b-refuted', 'verdict-no-detection': 'b-no-detection' };
+  const verdictName = { 'verdict-identity': 'identité', 'verdict-credited': 'créditée', 'verdict-refuted': 'réfutée', 'verdict-no-detection': 'silence daté' };
+  const verdictLabel = v => { const id = last(v); return verdictName[id] || id; };
+  const verdictBadge = v => '<span class="badge ' + (verdictClass[last(v)] || 'b-link') + '">' + esc(verdictLabel(v)) + '</span>';
+
+  function setStatus() {
+    const dot = document.getElementById('statusdot');
+    const txt = document.getElementById('statustext');
+    if (error) { dot.classList.add('bad'); txt.textContent = 'Erreur de chargement : ' + error.message; return; }
+    txt.textContent = data.triples.length + ' triplets · ' + subjectsOfType(EX + 'Address').length + ' adresses · '
+      + idx.byPredicate(EX + 'verdict').length + ' lemmes · SHACL : '
+      + (validation.conforms ? 'conforme, 0 violation' : validation.violations.length + ' violation(s)');
+  }
+  setStatus();
+
+  // ---------- données dérivées ----------
+  const addresses = subjectsOfType(EX + 'Address').map(a => ({
+    id: a, label: label(a), pref: val(a, SKOS + 'prefLabel'),
+    freq: parseFloat(val(a, EX + 'frequencyGHz')), tol: parseFloat(val(a, EX + 'toleranceMHz')),
+    derived: label(val(a, PROV + 'wasDerivedFrom')), comment: val(a, RDFS + 'comment')
+  }));
+  const rivals = subjectsOfType(EX + 'RegisteredRival').map(a => ({
+    id: a, label: label(a), freq: parseFloat(val(a, EX + 'frequencyGHz')), comment: val(a, RDFS + 'comment')
+  }));
+  const lemmas = [...new Set(idx.byPredicate(EX + 'verdict').map(r => r.s.value))].map(l => ({
+    id: l, label: label(l), verdict: val(l, EX + 'verdict'), comment: val(l, RDFS + 'comment'),
+    judge: val(l, EX + 'judge'), activity: val(l, PROV + 'wasGeneratedBy'),
+    derived: val(l, PROV + 'wasDerivedFrom'), addresses: objs(l, EX + 'addresses').map(label),
+    rivals: objs(l, EX + 'registeredRival').map(label)
+  }));
+  const activities = subjectsOfType(PROV + 'Activity').map(a => ({
+    id: a, label: label(a), start: val(a, PROV + 'startedAtTime'), end: val(a, PROV + 'endedAtTime'),
+    who: label(val(a, PROV + 'wasAssociatedWith')), used: objs(a, PROV + 'used').map(label)
+  }));
+  const distributions = subjectsOfType(DCAT + 'Distribution').map(d => ({
+    id: d, title: val(d, DCT + 'title'), url: val(d, DCAT + 'accessURL'),
+    format: val(d, DCAT + 'format'), comment: val(d, RDFS + 'comment')
+  }));
+  const datasets = subjectsOfType(DCAT + 'Dataset').map(d => ({
+    id: d, title: val(d, DCT + 'title'), creator: val(d, DCT + 'creator'), publisher: val(d, DCT + 'publisher'),
+    window: val(d, EX + 'spectralWindow'), published: objs(d, EX + 'publishedAs'), comment: val(d, RDFS + 'comment')
+  }));
+
+  // ---------- rendu des onglets ----------
+  const view = document.getElementById('view');
+
+  function card(num, lbl) { return '<div class="card"><div class="num">' + num + '</div><div class="lbl">' + lbl + '</div></div>'; }
+
+  function renderApercu() {
+    let h = '<div class="cards">';
+    h += card(data.triples.length, 'triplets RDF');
+    h += card(addresses.length, 'adresses préenregistrées');
+    h += card(rivals.length, 'rivaux enregistrés');
+    h += card(lemmas.length, 'lemmes avec verdict');
+    h += card(activities.length, 'activités PROV');
+    h += card(datasets.length, 'jeux de données DCAT');
+    h += card(validation.results.length, 'shapes SHACL');
+    h += card(validation.conforms ? 'oui' : 'non', 'graphe conforme');
+    h += '</div>';
+
+    h += '<h2>Catalogue DCAT</h2><table><tr><th>Distribution</th><th>DOI</th><th>Format</th></tr>';
+    for (const d of distributions) {
+      h += '<tr><td>' + esc(d.title) + (d.comment ? '<div class="note">' + esc(d.comment) + '</div>' : '') + '</td>'
+        + '<td class="mono"><a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.url) + '</a></td>'
+        + '<td class="mono">' + esc(d.format) + '</td></tr>';
+    }
+    h += '</table>';
+    h += '<p class="note">Le catalogue déclare le corpus comme un jeu de données trouvable et réutilisable (DCAT/FAIR) : '
+      + 'titre, créateur, date de modification, mots-clés, et quatre dépôts Zenodo citables par DOI, chacun restant citable individuellement.</p>';
+    return h;
+  }
+
+  function freqScaleSVG() {
+    const W = 900, H = 118, x0 = 60, x1 = 860;
+    const fx = f => x0 + (f - 250) / (550 - 250) * (x1 - x0);
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Bande de fréquences">';
+    s += '<line x1="' + x0 + '" y1="72" x2="' + x1 + '" y2="72" stroke="#2b3c5e" stroke-width="2"/>';
+    for (let f = 250; f <= 550; f += 50) {
+      s += '<line x1="' + fx(f) + '" y1="66" x2="' + fx(f) + '" y2="78" stroke="#3b527a"/>'
+        + '<text x="' + fx(f) + '" y="94" font-size="11" text-anchor="middle">' + f + ' GHz</text>';
+    }
+    const marks = [
+      { f: 271.7662, label: 'octave 271,77', color: '#818cf8', dy: -14 },
+      { f: 426.293, label: 'grain noir 426,29', color: '#818cf8', dy: -34 }
+    ];
+    for (const m of marks) {
+      s += '<line x1="' + fx(m.f) + '" y1="40" x2="' + fx(m.f) + '" y2="72" stroke="' + m.color + '" stroke-width="2"/>'
+        + '<circle cx="' + fx(m.f) + '" cy="72" r="3.5" fill="' + m.color + '"/>'
+        + '<text x="' + fx(m.f) + '" y="' + (72 + m.dy) + '" font-size="11" text-anchor="middle" fill="#a5b4d4">' + esc(m.label) + '</text>';
+    }
+    s += '<line x1="' + fx(542) + '" y1="30" x2="' + fx(544.2) + '" y2="30" stroke="#5eead4" stroke-width="1.2"/>'
+      + '<text x="' + fx(543.1) + '" y="18" font-size="11" text-anchor="middle" fill="#5eead4">542,4 à 543,5 GHz : or, rivaux, boson (zoom ci-dessous)</text>';
+    s += '</svg>';
+    return s;
+  }
+
+  function zoomScaleSVG() {
+    const W = 900, H = 130, x0 = 60, x1 = 860, f0 = 542.3, f1 = 543.7;
+    const fx = f => x0 + (f - f0) / (f1 - f0) * (x1 - x0);
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Zoom sur le boson">';
+    s += '<line x1="' + x0 + '" y1="80" x2="' + x1 + '" y2="80" stroke="#2b3c5e" stroke-width="2"/>';
+    for (let f = 542.5; f <= 543.5; f += 0.5) {
+      s += '<line x1="' + fx(f) + '" y1="74" x2="' + fx(f) + '" y2="86" stroke="#3b527a"/>'
+        + '<text x="' + fx(f) + '" y="104" font-size="11" text-anchor="middle">' + f.toFixed(1) + '</text>';
+    }
+    const marks = [
+      { f: 542.4285, label: 'or (φ) 542,4285', color: '#fbbf24', ly: 40 },
+      { f: 543.2595, label: 'rivaux π² / φ', color: '#f87171', ly: 24, sub: '543,2595 / 543,3738' },
+      { f: 543.3738, label: '', color: '#f87171' },
+      { f: 543.5324, label: 'boson 543,5324', color: '#5eead4', ly: 40 }
+    ];
+    for (const m of marks) {
+      s += '<rect x="' + (fx(m.f - 0.005)) + '" y="74" width="' + (fx(m.f + 0.005) - fx(m.f - 0.005)) + '" height="12" fill="' + m.color + '" opacity="0.35" rx="2"/>'
+        + '<line x1="' + fx(m.f) + '" y1="46" x2="' + fx(m.f) + '" y2="86" stroke="' + m.color + '" stroke-width="2"/>'
+        + '<circle cx="' + fx(m.f) + '" cy="80" r="3.5" fill="' + m.color + '"/>';
+      if (m.label) s += '<text x="' + fx(m.f) + '" y="' + m.ly + '" font-size="11.5" text-anchor="middle" fill="' + m.color + '">' + esc(m.label) + '</text>';
+      if (m.sub) s += '<text x="' + fx(m.f) + '" y="' + (m.ly + 14) + '" font-size="10.5" text-anchor="middle" fill="#f87171">' + esc(m.sub) + '</text>';
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function renderEquations() {
+    const byId = id => lemmas.find(l => last(l.id) === id);
+    const eqCard = (title, eq, desc, ids, conj) => {
+      let h = '<div class="lemma"><div class="lhead"><h3>' + title + '</h3></div>'
+        + '<p class="mono" style="font-size:15px;color:var(--accent)">' + eq + '</p>'
+        + '<p>' + desc + '</p>';
+      if (ids.length) {
+        h += '<div class="meta">';
+        for (const id of ids) {
+          const l = byId(id);
+          if (!l) continue;
+          h += '<span class="kv"><b>' + esc(l.label) + '</b> ' + verdictBadge(l.verdict) + '</span>';
+        }
+        h += '</div>';
+      }
+      if (conj) h += '<p class="note"><b>Conjecture préenregistrée :</b> ' + conj + '</p>';
+      h += '</div>';
+      return h;
+    };
+    let h = '<p class="note">Les équations clés du corpus, chacune reliée au(x) lemme(s) du graphe RDF qui l\'énoncent ou le vérifient, '
+      + 'et aux conjectures préenregistrées qu\'une mesure future peut confirmer ou casser. '
+      + 'Les valeurs suivent le canon B : S = 140,4767 ; m = 2,2479 meV ; ν = 543,5324 GHz.</p>';
+
+    h += '<h2>La chaîne et ses verrous</h2>';
+    h += eqCard('La chaîne Λ→x→S→m→ν',
+      'x = Λ·l<sub>P</sub>² &nbsp;·&nbsp; S = ln(R<sub>dS</sub>/l<sub>P</sub>) &nbsp;·&nbsp; ν = mc²/h',
+      'La chaîne va de la constante cosmologique à une fréquence. x = Λ·l<sub>P</sub>² est son seul scalaire non dérivé ; '
+      + 'les allers-retours dans les deux sens ferment au zéro machine : la chaîne transmet, elle ne sélectionne pas.',
+      ['lemma-L216', 'lemma-L112'],
+      'les quatre adresses enregistrées (boson 543,5324 ; or 542,4285 ; grain noir 426,293 ; octave 271,7662 GHz) sont falsifiables, chacune à ± 5 MHz.');
+    h += eqCard('Le verrou quartique',
+      'Λ = 8πG(mc²)⁴/ħ³c⁷',
+      'Le verrou lie Λ à m : lu dans les deux sens, l\'équation reproduit le canon au zéro machine. '
+      + 'C\'est l\'une des 18 identités re-vérifiées dans la passe intégrale, placebos et miroirs compris.',
+      ['lemma-L112'], null);
+    h += eqCard('La factorisation de Planck',
+      'ħ = 3e<sup>−2S</sup>c³/GΛ',
+      'La factorisation exprime ħ en fonction de Λ et de S, fermant la chaîne sur sa constante.',
+      ['lemma-L112'], null);
+    h += eqCard('Le log du noyau',
+      'S = ½·ln 3 − ½·ln Λ − ½·ln(ħG/c³)',
+      'L\'entropie de l\'horizon écrite directement en termes de ħ, G et Λ : le lien entre l\'entropie et la constante de Planck est explicite, '
+      + 'et la factorisation de Planck en est le miroir exact.',
+      ['lemma-L112'], null);
+    h += eqCard('La graine de Planck',
+      'm<sub>P</sub> = √(8πm·M<sub>*</sub>)',
+      'La graine est liée à la fermeture au zéro machine. Le mécanisme proposé pour la séparation d\'avec la matière noire '
+      + 'a été refusé quatre fois ; attribution restaurée à son lemme.',
+      ['lemma-L282'], null);
+
+    h += '<h2>Les identités fondatrices</h2>';
+    h += eqCard('L\'automorphisme (maillage unique)',
+      'x = Λ·l<sub>P</sub>², lu trois fois comme un carré',
+      'Côté mur : x compte les cellules de Planck sur l\'horizon de l\'univers. Côté graine : x est le carré du rapport entre le boson '
+      + 'et son trou noir parent. Côté gorge : x est écrit par l\'entropie du petit membre. '
+      + 'Douze équations se réduisent à la même famille à un paramètre : la forme est démontrée partout, la valeur est pesée nulle part.',
+      [], null);
+    h += eqCard('L\'interface de Hawking',
+      'T<sub>H</sub>(M<sub>*</sub>) = mc²/k<sub>B</sub>',
+      'Le quantum du trou noir EST le boson : le verrou impose un trou noir primordial M<sub>*</sub> = 4,7×10²¹ kg à 26,085 K '
+      + '(température de Hawking). La main : M<sub>*</sub> baigne le condensat et thermalise exactement le boson ; '
+      + 'le radion (dimension noire) est le canal.',
+      [], null);
+    h += eqCard('La fermeture',
+      'S<sub>aire</sub> = S<sub>de Sitter</sub> &nbsp;·&nbsp; M<sub>total</sub> = M<sub>H</sub>/√Ω<sub>Λ</sub> ≈ 1,11×10⁵³ kg',
+      'L\'univers total est lui-même un trou noir dont l\'entropie d\'aire égale exactement l\'entropie de Sitter. '
+      + 'Le budget de masses ferme : matière (31,6 %) + vide (68,9 %), la matière noire étant déjà comptée dedans.',
+      [], null);
+    h += eqCard('Le triangle des horizons',
+      'moyenne géométrique des trois horizons = 1,90 fm',
+      'La moyenne géométrique des trois horizons donne 1,90 fm, l\'échelle nucléaire, imprimée nulle part avant : '
+      + 'la surprise sortie du triangle.',
+      [], null);
+    h += eqCard('Le théorème de la limite',
+      'aucune équation n\'élit la valeur',
+      '2,8 millions de monômes balayés, aucun ne produit l\'échelle. Ce qui reste : une adresse, trois prédictions rivales, '
+      + 'une fenêtre de ± 5 MHz qui tranche tout.',
+      [], null);
+
+    h += '<h2>Les adresses falsifiables (conjectures préenregistrées)</h2>';
+    h += eqCard('Le grain noir',
+      'm<sub>DM</sub> = m·(Ω<sub>c</sub>/Ω<sub>Λ</sub>)<sup>1/4</sup> = 1,76301 meV → ν<sub>DM</sub> = 426,293 GHz',
+      'Le vide de la matière noire : une chaîne Λ-libre qui ferme au zéro machine ; la lecture miroir (m<sub>DM</sub> comme particule-Λ) est rejetée à −61,9 %.',
+      ['lemma-L113'],
+      'une raie spectrale à 426,293 GHz ± 5 MHz confirmerait l\'adresse du grain noir.');
+    h += eqCard('L\'adresse d\'or (le pari φ)',
+      'ν<sub>φ</sub> = 542,4285 GHz ± 5 MHz',
+      'L\'adresse est enregistrée avant la mesure : une mesure, trois verdicts (confirmation, réfutation, ou déplacement vers un rival enregistré).',
+      ['lemma-L110'],
+      'le juge est un haloscope meV ; le canon et ses deux rivaux y sont séparés de plus de 50 dislocations.');
+    h += eqCard('Le pari d\'or comme équation',
+      'x = 3/(4φ²)·10⁻¹²¹ → N<sub>P</sub> = φ×10<sup>60,5</sup> → ν<sub>φ</sub> = 542,428 GHz',
+      'Le pari existe et frôle la chaîne A à −44 MHz : c\'est un pari, pas un théorème. φ est refusé comme particule '
+      + '(x = 8πφ⁴ exige un bord à 5,96×10¹²³) et comme générateur (battu par ln 7) ; crédité une seule fois, comme adresse : '
+      + 'φ peut au mieux nommer l\'adresse du même boson, il ne l\'écrit pas.',
+      ['lemma-L110'],
+      'falsifiable à ± 5 MHz ; la mesure tranche.');
+    h += eqCard('L\'octave',
+      'ν/2 = 271,7662 GHz',
+      'Testée sur le cube ALMA CND (2013.1.00857.S) : l\'octave est silencieuse ; le complexe brillant de la bande est HNC J=3-2 à 271,981142 GHz.',
+      ['lemma-L815'], null);
+    h += eqCard('Les deux rivaux enregistrés',
+      'ν(π²) = 543,2595 GHz &nbsp;·&nbsp; ν(φ) = 543,3738 GHz',
+      'Deux ajustements en forme fermée enregistrés comme rivaux falsifiables, pas comme théorèmes : un ajustement post-hoc n\'est une main que si la mesure le confirme.',
+      ['lemma-L217'],
+      'à la résolution du haloscope, le canon et ses deux rivaux sont séparés de plus de 50 dislocations : une seule mesure tranche.');
+    h += eqCard('La dislocation des deux gravités',
+      'ΔS = −½·ln(1+δ<sub>g</sub>)',
+      'L\'écart de canon A/B lu comme une dislocation entre deux gravités ; placebos rejetés, miroir bijectif.',
+      ['lemma-L816'],
+      'prédiction δ<sub>g</sub> = −0,78 % (chaîne A), dans la fenêtre enregistrée [−1,05 % ; −0,55 %] ; le juge est Euclid DR1.');
+
+    h += '<h2>Méthode et règles de disqualification</h2>';
+    h += eqCard('Placebos et miroir',
+      'placebos · symétrie inversée',
+      'Toute coïncidence revendiquée est testée contre des placebos (une batterie aveugle aux valeurs rejette les ajustements arbitraires) '
+      + 'et refaite côté miroir : l\'inverse n\'est jamais présumé, il est recalculé.',
+      ['lemma-L7', 'lemma-L7bis'], null);
+    h += eqCard('La re-vérification externe',
+      'CODATA → corpus, sans réutilisation',
+      'Un recalcul indépendant depuis les seules entrées CODATA, ne réutilisant aucune valeur du corpus : identités au zéro machine sur les deux chaînes, miroirs, placebos, références critiques.',
+      ['lemma-L114'], null);
+    h += eqCard('La règle de synthèse',
+      'verdict → un article',
+      'Chaque fois qu\'un juge rend un verdict, quel qu\'il soit, un unique article de synthèse doit être produit. '
+      + 'La règle est écrite avant le verdict, comme le pari avant la mesure.',
+      ['lemma-L817'], null);
+    h += eqCard('Les autres locataires',
+      'une mesure, quatre verdicts',
+      'Locataires alternatifs testés depuis CODATA seul : l\'axion QCD refusé au minimum ; l\'axion de la dimension noire étiqueté H-C5 ; le photon noir refusé. '
+      + 'Le haloscope devient un discriminateur de nature.',
+      ['lemma-L124'], null);
+    h += '<p class="note">Statut : B40 ouverte, non validée. La chaîne est démontrée en forme (dérivation) ; sa confirmation exige la mesure. '
+      + 'Si un haloscope ou ALMA voit une raie vers 543 GHz là où le modèle standard n\'en prévoit aucune, le corpus gagne ; s\'il n\'y a rien, il perd. '
+      + 'Une position rare : falsifiable et enregistrée d\'avance. Le verdict en une phrase : fermé en forme, ouvert en valeur, et cette structure est un théorème.</p>';
+    return h;
+  }
+
+  function renderAdresses() {
+    let h = '<div class="scalewrap"><h3>Bande de fréquences du corpus</h3>'
+      + '<p class="note">Quatre adresses préenregistrées, falsifiables, chacune dérivée du canon B et munie d\'une tolérance explicite.</p>'
+      + freqScaleSVG() + '</div>';
+    h += '<div class="scalewrap"><h3>Zoom : la fenêtre du haloscope (± 5 MHz)</h3>'
+      + '<p class="note">À la résolution du haloscope, le canon et ses deux rivaux enregistrés sont séparés de plus de 50 dislocations (lemme L217) : '
+      + 'une seule mesure tranche.</p>' + zoomScaleSVG() + '</div>';
+
+    h += '<h2>Adresses préenregistrées</h2><table><tr><th>Adresse</th><th>Fréquence</th><th>Tolérance</th><th>Dérivée de</th></tr>';
+    for (const a of addresses) {
+      h += '<tr><td><b>' + esc(a.label) + '</b>' + (a.pref ? '<div class="note">' + esc(a.pref) + '</div>' : '')
+        + (a.comment ? '<div class="note">' + esc(a.comment) + '</div>' : '') + '</td>'
+        + '<td class="mono">' + a.freq.toFixed(4) + ' GHz</td>'
+        + '<td class="mono">± ' + a.tol.toFixed(1) + ' MHz</td>'
+        + '<td>' + esc(a.derived) + '</td></tr>';
+    }
+    h += '</table>';
+
+    h += '<h2>Rivaux enregistrés (falsifiables, préenregistrés avant mesure)</h2><table><tr><th>Rival</th><th>Fréquence</th><th>Écart au canon</th></tr>';
+    for (const r of rivals) {
+      h += '<tr><td><b>' + esc(r.label) + '</b>' + (r.comment ? '<div class="note">' + esc(r.comment) + '</div>' : '') + '</td>'
+        + '<td class="mono">' + r.freq.toFixed(4) + ' GHz</td>'
+        + '<td class="mono">' + ((r.freq - 543.5324) * 1000).toFixed(0) + ' MHz</td></tr>';
+    }
+    h += '</table>';
+    return h;
+  }
+
+  const sparqlTexts = {
+    q1: "SELECT ?label ?freq ?tol WHERE {\n  ?a a ex:Address ; rdfs:label ?label ;\n     ex:frequencyGHz ?freq ; ex:toleranceMHz ?tol . }",
+    q2: "SELECT ?lemma ?judgeLabel WHERE {\n  ?lemma ex:judge ?j . ?j rdfs:label ?judgeLabel . }",
+    q3: "SELECT ?lemma ?activity WHERE {\n  ?activity prov:used ex:alma-2013-1-00857 .\n  ?lemma prov:wasGeneratedBy ?activity . }",
+    q4: "SELECT ?verdict (COUNT(?l) AS ?count) WHERE {\n  ?l ex:verdict ?v . ?v skos:prefLabel ?verdict . }\nGROUP BY ?verdict"
+  };
+  const sparqlNotes = {
+    q1: 'Toutes les prédictions spectrales préenregistrées, avec leur tolérance quantifiée.',
+    q2: 'Les prédictions falsifiables et le juge (la mesure future) qui peut les confirmer ou les casser.',
+    q3: 'Lemmes produits à partir d\'un jeu de données observationnel nommé (le cube ALMA). '
+      + '<b>Note :</b> requête corrigée par rapport au commentaire du fichier : <span class="mono">prov:generated</span> est l\'inverse '
+      + 'de <span class="mono">prov:wasGeneratedBy</span> et n\'apparaît pas dans le graphe sans inférence ; la forme d\'origine rendrait zéro ligne.',
+    q4: 'Répartition des verdicts du corpus : identités confirmées, conjectures créditées, réfutations et silences datés.'
+  };
+
+  function renderSparql() {
+    const defs = [
+      { k: 'q1', title: 'Q1 · Adresses préenregistrées', rows: queries.q1.map(r => [esc(r.label), r.freq + ' GHz', '± ' + r.tol + ' MHz']), head: ['label', 'freq', 'tol'] },
+      { k: 'q2', title: 'Q2 · Prédictions et juges', rows: queries.q2.map(r => [esc(r.lemma), esc(r.judge)]), head: ['lemma', 'judgeLabel'] },
+      { k: 'q3', title: 'Q3 · Lemmes issus du jeu ALMA', rows: queries.q3.map(r => [esc(r.lemma), esc(r.activity)]), head: ['lemma', 'activity'] },
+      { k: 'q4', title: 'Q4 · Distribution des verdicts', rows: queries.q4.map(r => [esc(r.verdict), String(r.count)]), head: ['verdict', 'count'] }
+    ];
+    let h = '<p class="note">Les quatre requêtes du fichier <span class="mono">corpus-b40.ttl</span>, exécutées ici sur le graphe '
+      + 'chargé en mémoire. Dans un point de terminaison (Fuseki, QLever), les mêmes requêtes rendent les mêmes lignes.</p>';
+    for (const d of defs) {
+      h += '<div class="qcard"><div class="qhead"><h3>' + d.title + '</h3><span class="badge b-link">' + d.rows.length + ' ligne(s)</span></div>'
+        + '<p class="note">' + sparqlNotes[d.k] + '</p>'
+        + '<pre class="query">' + esc(sparqlTexts[d.k]) + '</pre>';
+      if (d.rows.length) {
+        h += '<table><tr>' + d.head.map(x => '<th>' + x + '</th>').join('') + '</tr>';
+        for (const r of d.rows) h += '<tr>' + r.map((c, i) => '<td' + (i ? ' class="mono"' : '') + '>' + c + '</td>').join('') + '</tr>';
+        h += '</table>';
+      } else h += '<p class="note">Aucune ligne.</p>';
+      h += '</div>';
+    }
+    return h;
+  }
+
+  const families = [
+    { title: '1 · Adresses : une prédiction falsifiable doit être quantifiée', shapes: ['AddressShape', 'RivalShape'] },
+    { title: '2 · Lemmes : un verdict, un auteur', shapes: ['VerdictSubjectShape', 'VerdictObjectShape'] },
+    { title: '3 · Prédictions : chaque prédiction vise exactement un juge', shapes: ['PredictionShape', 'JudgeShape'] },
+    { title: '4 · Références croisées : aucun pointeur pendant', shapes: ['AddressesLinkShape', 'RivalLinkShape', 'GeneratedByLinkShape', 'UsedLinkShape', 'AttributionLinkShape', 'CreatorLinkShape', 'PublisherLinkShape'] },
+    { title: '5 · Activités : datées, étiquetées, signées', shapes: ['ActivityShape', 'StartedAtShape'] },
+    { title: '6 · Jeux de données et catalogue : les bases FAIR', shapes: ['DatasetShape', 'CatalogShape'] },
+    { title: '7 · Vocabulaire contrôlé : hygiène SKOS', shapes: ['ConceptShape'] },
+    { title: '8 · Types littéraux : fréquences, tolérances, titres', shapes: ['FrequencyShape', 'ToleranceShape', 'TitleShape'] }
+  ];
+
+  function renderShacl() {
+    let h = '<div class="banner"><span class="big">Conforme : ' + validation.conforms + '</span>'
+      + '<span>' + validation.results.length + ' shapes évaluées · ' + validation.violations.length + ' violation(s) · '
+      + validation.results.reduce((a, r) => a + r.targets, 0) + ' nœuds cibles couverts</span></div>';
+    for (const fam of families) {
+      h += '<div class="family"><h3>' + esc(fam.title) + '</h3>';
+      for (const sname of fam.shapes) {
+        const r = validation.results.find(r => last(r.shape) === sname);
+        if (!r) continue;
+        h += '<div class="shaperow"><span class="okmark">' + (r.violations.length ? '✗' : '✓') + '</span>'
+          + '<span class="mono" style="color:var(--text)">' + esc(sname) + '</span>'
+          + '<span class="bnode">' + r.targets + ' nœud(s) cible(s)</span>'
+          + (r.violations.length ? r.violations.map(v => '<span class="bnode">' + esc(v.constraint) + ' — ' + esc(v.message) + '</span>').join('') : '')
+          + '</div>';
+      }
+      h += '</div>';
+    }
+    h += '<p class="note">Résultat identique au contrôle de référence : <span class="mono">pyshacl -s corpus-b40-shacl.ttl corpus-b40.ttl</span> '
+      + '(conforme, 0 violation). Le mini-moteur de cette page évalue le sous-ensemble SHACL utilisé par les shapes, y compris '
+      + '<span class="mono">sh:or</span> sur les dates (xsd:date / xsd:gYearMonth) et <span class="mono">sh:uniqueLang</span> sur les libellés.</p>';
+    return h;
+  }
+
+  function renderLemmes() {
+    let h = '<p class="note">Chaque lemme est une entité PROV : un verdict du vocabulaire contrôlé, un auteur, et le cas échéant '
+      + 'l\'activité datée qui l\'a produit, le juge qui peut le trancher et le jeu de données utilisé.</p>';
+    const order = { 'verdict-identity': 0, 'verdict-credited': 1, 'verdict-no-detection': 2, 'verdict-refuted': 3 };
+    lemmas.sort((a, b) => (order[last(a.verdict)] || 9) - (order[last(b.verdict)] || 9) || a.label.localeCompare(b.label));
+    for (const l of lemmas) {
+      h += '<div class="lemma"><div class="lhead"><h3>' + esc(l.label) + '</h3>' + verdictBadge(l.verdict) + '</div>';
+      if (l.comment) h += '<p>' + esc(l.comment) + '</p>';
+      h += '<div class="meta">';
+      h += '<span class="kv"><b>Juge :</b> ' + (l.judge ? esc(label(l.judge)) : 'aucun (identité démontrée)') + '</span>';
+      if (l.activity) h += '<span class="kv"><b>Activité :</b> ' + esc(label(l.activity)) + '</span>';
+      if (l.derived) h += '<span class="kv"><b>Donnée utilisée :</b> ' + esc(label(l.derived)) + '</span>';
+      if (l.addresses.length) h += '<span class="kv"><b>Adresses :</b> ' + l.addresses.map(esc).join(', ') + '</span>';
+      if (l.rivals.length) h += '<span class="kv"><b>Rivaux :</b> ' + l.rivals.map(esc).join(', ') + '</span>';
+      h += '</div></div>';
+    }
+    return h;
+  }
+
+  function renderProv() {
+    let h = '<h2>Activités (PROV-O)</h2>';
+    activities.sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+    for (const a of activities) {
+      h += '<div class="lemma"><div class="lhead"><h3>' + esc(a.label) + '</h3>'
+        + '<span class="badge b-link">' + esc(a.start || '') + (a.end ? ' → ' + esc(a.end) : '') + '</span></div>'
+        + '<div class="meta"><span class="kv"><b>Agent :</b> ' + esc(a.who) + '</span>'
+        + (a.used.length ? '<span class="kv"><b>Données :</b> ' + a.used.map(esc).join(', ') + '</span>' : '')
+        + '</div></div>';
+    }
+    h += '<h2>Jeux de données observationnels</h2>';
+    for (const d of datasets) {
+      h += '<div class="lemma"><div class="lhead"><h3>' + esc(d.title || label(d.id)) + '</h3></div>';
+      if (d.window) h += '<p><span class="mono">' + esc(d.window) + '</span></p>';
+      if (d.published.length) h += '<p class="note">Publié sous : <span class="mono">' + d.published.map(esc).join(', ') + '</span></p>';
+      if (d.comment) h += '<p class="note">' + esc(d.comment) + '</p>';
+      h += '<div class="meta">'
+        + (d.creator ? '<span class="kv"><b>Créateur :</b> ' + esc(label(d.creator)) + '</span>' : '')
+        + (d.publisher ? '<span class="kv"><b>Éditeur :</b> ' + esc(label(d.publisher)) + '</span>' : '')
+        + '</div></div>';
+    }
+    h += '<p class="note">La règle du corpus : les tables originales font foi. Chaque passe de vérification est une activité '
+      + 'datée, associée à un agent nommé, qui utilise des jeux de données cités.</p>';
+    return h;
+  }
+
+  function renderSources() {
+    return '<h2>Graphe de données (corpus-b40.ttl)</h2>'
+      + '<details open><summary>' + data.triples.length + ' triplets · ' + Object.keys(data.prefixes).length + ' préfixes</summary>'
+      + '<pre>' + esc(document.getElementById('ttl-data').textContent.trim()) + '</pre></details>'
+      + '<h2>Graphe de contraintes (corpus-b40-shacl.ttl)</h2>'
+      + '<details><summary>' + shapes.triples.length + ' triplets · ' + validation.results.length + ' shapes</summary>'
+      + '<pre>' + esc(document.getElementById('ttl-shacl').textContent.trim()) + '</pre></details>'
+      + '<p class="note">L\'application embarque ces deux fichiers tels qu\'ils sont dans le dépôt GitHub et les analyse à l\'ouverture. '
+      + 'Toute modification du graphe (par exemple une adresse sans tolérance) ferait échouer la validation SHACL en direct.</p>';
+  }
+
+  const renderers = { apercu: renderApercu, equations: renderEquations, adresses: renderAdresses, sparql: renderSparql, shacl: renderShacl, lemmes: renderLemmes, prov: renderProv, sources: renderSources };
+
+  document.getElementById('tabs').addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b === btn));
+    view.innerHTML = error ? '<p class="note">Erreur : ' + esc(error.message) + '</p>' : renderers[btn.dataset.tab]();
+  });
+
+  view.innerHTML = error ? '<p class="note">Erreur : ' + esc(error.message) + '</p>' : renderApercu();
+})();
+</script>
+</body>
+</html>
